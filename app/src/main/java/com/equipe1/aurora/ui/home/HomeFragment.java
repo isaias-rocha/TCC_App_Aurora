@@ -2,6 +2,7 @@ package com.equipe1.aurora.ui.home;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -18,6 +19,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 import androidx.preference.PreferenceManager;
 
+import com.bumptech.glide.Glide;
 import com.equipe1.aurora.R;
 import com.equipe1.aurora.databinding.FragmentHomeBinding;
 import com.equipe1.aurora.ui.auth.LoginActivity;
@@ -146,10 +148,10 @@ public class HomeFragment extends Fragment {
             Toast.makeText(getContext(), "Criar novo círculo", Toast.LENGTH_SHORT).show();
         });
 
-        // F. Ver contatos próximos
+        // F. Ver contatos
         binding.tvVerTodos.setOnClickListener(v -> {
-            anunciarTalkBack("Abrindo lista completa de contatos próximos");
-            Toast.makeText(getContext(), "Exibindo lista de contatos", Toast.LENGTH_SHORT).show();
+            anunciarTalkBack("Abrindo lista de mensagens e contatos");
+            startActivity(new Intent(requireContext(), com.equipe1.aurora.ui.mensagens.MensagensActivity.class));
         });
     }
 
@@ -212,11 +214,42 @@ public class HomeFragment extends Fragment {
         }
     }
 
+    private void carregarPerfilNoCabecalho() {
+        if (!isAdded() || binding == null) return;
+
+        SharedPreferences prefs = requireActivity().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
+        String nomeCompleto = prefs.getString("usuarioNome_logado", "Usuário");
+        String fotoUrl = prefs.getString("usuarioFotoUrl_logado", "");
+
+        // Exibe o primeiro nome (ou nome completo, se preferir)
+        String primeiroNome = nomeCompleto.trim().split("\\s+")[0];
+        binding.tvNomeUsuario.setText(primeiroNome);
+        binding.llHeaderProfile.setContentDescription(
+                "Perfil do usuário. Olá, " + nomeCompleto + ". Toque para abrir as configurações do seu perfil."
+        );
+
+        // Carrega a foto de perfil no ShapeableImageView (img_foto_perfil)
+        if (fotoUrl != null && !fotoUrl.trim().isEmpty()) {
+            binding.imgFotoPerfil.setPadding(0, 0, 0, 0); // Remove o padding do ícone padrão para a foto preencher o círculo
+            Glide.with(this)
+                    .load(fotoUrl)
+                    .placeholder(R.drawable.ic_perfil2)
+                    .error(R.drawable.ic_perfil2)
+                    .circleCrop()
+                    .into(binding.imgFotoPerfil);
+        } else {
+            int pad = Math.round(4 * getResources().getDisplayMetrics().density);
+            binding.imgFotoPerfil.setPadding(pad, pad, pad, pad);
+            binding.imgFotoPerfil.setImageResource(R.drawable.ic_perfil2);
+        }
+    }
+
     // Gerenciamento do ciclo de vida do componente MapView
     @Override
     public void onResume() {
         super.onResume();
         if (binding.mapaPreview != null) binding.mapaPreview.onResume();
+        carregarPerfilNoCabecalho();
     }
 
     @Override

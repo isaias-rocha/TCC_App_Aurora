@@ -17,9 +17,8 @@ public class UsuarioDto {
     @SerializedName(value = "id_usuario", alternate = {"id", "idUsuario"})
     private Long id;
 
-    @SerializedName("firebase_uid")
+    @SerializedName(value = "firebase_uid", alternate = {"firebaseUid"})
     private String firebaseUid;
-
     @SerializedName("nome")
     private String nome;
 
@@ -32,10 +31,10 @@ public class UsuarioDto {
     @SerializedName("telefone")
     private String telefone;
 
-    @SerializedName("foto_url")
+    @SerializedName(value = "foto_url", alternate = {"fotoUrl"})
     private String fotoUrl;
 
-    @SerializedName("tipo_usuario")
+    @SerializedName(value = "tipo_usuario", alternate = {"tipoUsuario"})
     private String tipoUsuario;
 
     @SerializedName("excluido_em")

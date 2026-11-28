@@ -8,7 +8,7 @@ import com.equipe1.aurora.infra.dto.ConsultaResponseDto;
 import com.equipe1.aurora.infra.dto.mapper.HistoricoMapper;
 import com.equipe1.aurora.infra.local.dao.AlertaSosDao;
 import com.equipe1.aurora.infra.local.entity.AlertaSosEntity;
-import com.equipe1.aurora.infra.network.api.ApiService;
+import com.equipe1.aurora.rede.api.ApiService;
 
 import java.util.ArrayList;
 import java.util.List;

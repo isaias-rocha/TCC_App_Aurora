@@ -67,6 +67,24 @@
                 android:orientation="vertical"
                 android:paddingVertical="8dp">
 
+                <!-- 0. PERFIL -->
+                <TextView
+                    android:id="@+id/menu_perfil"
+                    style="@style/TextAppearance.Aurora.Subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:drawablePadding="16dp"
+                    android:focusable="true"
+                    android:paddingHorizontal="24dp"
+                    android:paddingVertical="18dp"
+                    android:text="Perfil"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="16sp"
+                    app:drawableStartCompat="@drawable/ic_perfil2"
+                    app:drawableTint="#94A3B8" />
+
                 <!-- 1. NOTIFICAÇÕES -->
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/switchNotificacoes"

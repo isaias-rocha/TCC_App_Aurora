@@ -18,7 +18,7 @@ import com.equipe1.aurora.domain.model.HistoricoItem;
 import com.equipe1.aurora.domain.usecase.ObterHistoricoUseCase;
 import com.equipe1.aurora.domain.usecase.ObterResumoEstatisticoUseCase;
 import com.equipe1.aurora.infra.local.AppDataBase;
-import com.equipe1.aurora.infra.network.api.ApiClient;
+import com.equipe1.aurora.rede.api.ApiClient;
 import com.equipe1.aurora.infra.repository.HistoricoRepositoryImpl;
 
 import org.osmdroid.config.Configuration;

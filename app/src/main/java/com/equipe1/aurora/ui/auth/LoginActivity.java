@@ -91,10 +91,9 @@ public class LoginActivity extends AppCompatActivity {
 
         viewModel.getUsuarioLogado().observe(this, usuario -> {
             if (usuario != null) {
-                SharedPreferences prefs =
-                        getSharedPreferences("AuroraPrefs", MODE_PRIVATE);
-
+                SharedPreferences prefs = getSharedPreferences("AuroraPrefs", MODE_PRIVATE);
                 SharedPreferences.Editor editor = prefs.edit();
+
                 Long id = usuario.getId();
                 if (id != null) {
                     editor.putLong("usuarioId_logado", id);
@@ -103,6 +102,12 @@ public class LoginActivity extends AppCompatActivity {
                     editor.putLong("usuarioId_logado", -1L);
                     editor.putLong("usuariosId_logado", -1L);
                 }
+
+                editor.putString("usuarioNome_logado", usuario.getNome() != null ? usuario.getNome() : "");
+                editor.putString("usuarioEmail_logado", usuario.getEmail() != null ? usuario.getEmail() : "");
+                editor.putString("usuarioTelefone_logado", usuario.getTelefone() != null ? usuario.getTelefone() : "");
+
+                editor.putString("usuarioFotoUrl_logado", usuario.getFotoUrl() != null ? usuario.getFotoUrl() : "");
 
                 editor.apply();
             }

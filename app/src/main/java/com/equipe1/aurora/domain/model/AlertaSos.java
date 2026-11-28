@@ -19,12 +19,12 @@ public class AlertaSos {
     private String status;
 
     @SerializedName("usuario")
-    private UsuarioDto usuario;
+    private Usuario usuario;
 
     public Long getIdAlerta() { return idAlerta; }
     public Double getLatitude() { return latitude; }
     public Double getLongitude() { return longitude; }
     public String getOrigem() { return origem; }
     public String getStatus() { return status; }
-    public UsuarioDto getUsuario() { return usuario; }
+    public Usuario getUsuario() { return usuario; }
 }

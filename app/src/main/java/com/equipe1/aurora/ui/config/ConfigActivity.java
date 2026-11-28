@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.equipe1.aurora.databinding.ActivityConfiguracoesBinding;
 import com.equipe1.aurora.ui.acessibilidade.AcessibilidadeActivity;
 import com.equipe1.aurora.ui.auth.LoginActivity;
+import com.equipe1.aurora.ui.perfil.InfoPessoaisActivity;
 import com.equipe1.aurora.ui.planos.PlanosAssinaturaActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -103,6 +104,12 @@ public class ConfigActivity extends AppCompatActivity {
             preferences.edit().putBoolean(KEY_LOCALIZACAO, isChecked).apply();
             String status = isChecked ? "Compartilhamento de localização ativado" : "Compartilhamento de localização desativado";
             buttonView.announceForAccessibility(status);
+        });
+
+        // 0. PERFIL
+        binding.menuPerfil.setOnClickListener(v -> {
+            Intent intent = new Intent(ConfigActivity.this, InfoPessoaisActivity.class);
+            startActivity(intent);
         });
 
         // 1. PLANO DE ASSINATURA

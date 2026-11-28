@@ -1,4 +1,4 @@
-package com.equipe1.aurora.infra.network;
+package com.equipe1.aurora.rede.api;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;

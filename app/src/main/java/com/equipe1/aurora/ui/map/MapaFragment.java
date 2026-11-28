@@ -1,7 +1,12 @@
 package com.equipe1.aurora.ui.map;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.view.Gravity;
+
 // --- IMPORTS DAS BIBLIOTECAS DO ANDROID E MATERIAL DESIGN ---
 import android.Manifest;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.location.Address;
@@ -77,6 +82,7 @@ public class MapaFragment extends Fragment {
     // =========================================================================
 
     private final List<Overlay> camadasRiscosList = new ArrayList<>();
+    private final List<Marker> marcadoresMembrosList = new ArrayList<>();
     private boolean exibirAreasRisco = true;
     private FloatingActionButton btnToggleRiscos;
 
@@ -108,6 +114,7 @@ public class MapaFragment extends Fragment {
                     Toast.makeText(getContext(), "Permissão de localização negada.", Toast.LENGTH_SHORT).show();
                 }
             });
+
 
     // =========================================================================
     // 2. CICLO DE VIDA DO FRAGMENT
@@ -166,7 +173,7 @@ public class MapaFragment extends Fragment {
 
     private void inicializarViews(View root) {
         map = root.findViewById(R.id.map);
-        etSearch = root.findViewById(R.id.etSearch);
+        etSearch = root.findViewById(R.id.et_pesquisa);
         tvNomeDoLocal = root.findViewById(R.id.tv_nomeDoLocal);
         tvLocalizacaoEstado = root.findViewById(R.id.tv_localizacaoEstado);
         tvCoordenadas = root.findViewById(R.id.tv_coordenadas);
@@ -174,16 +181,16 @@ public class MapaFragment extends Fragment {
         layoutEtapasExpandido = root.findViewById(R.id.layoutEtapasExpandido);
 
         btnNavigate = root.findViewById(R.id.btnNavigate);
-        btnMyLocation = root.findViewById(R.id.btnMyLocation);
+        btnMyLocation = root.findViewById(R.id.btnMinhaLocalizacao);
 
-        btnToggleRiscos = root.findViewById(R.id.btnToggleRiscos);
+        btnToggleRiscos = root.findViewById(R.id.btnAlternarRiscos);
         if (btnToggleRiscos != null) {
             btnToggleRiscos.setOnClickListener(v -> alternarVisualizacaoRiscos());
         }
 
-        btnModeCar = root.findViewById(R.id.btnModeCar);
-        btnModeWalk = root.findViewById(R.id.btnModeWalk);
-        btnModeBike = root.findViewById(R.id.btnModeBike);
+        btnModeCar = null;
+        btnModeWalk = null;
+        btnModeBike = null;
     }
 
     private void setupButtonListeners() {
@@ -197,15 +204,16 @@ public class MapaFragment extends Fragment {
     }
 
     private void setupTransportModeListeners() {
+        if (btnModeCar == null && btnModeWalk == null && btnModeBike == null) return;
+
         View.OnClickListener listener = v -> {
-            int id = v.getId();
-            if (id == R.id.btnModeCar) {
+            if (btnModeCar != null && v == btnModeCar) {
                 currentTransportProfile = "driving";
                 atualizarBotoesTransporte(btnModeCar, btnModeWalk, btnModeBike);
-            } else if (id == R.id.btnModeWalk) {
+            } else if (btnModeWalk != null && v == btnModeWalk) {
                 currentTransportProfile = "walking";
                 atualizarBotoesTransporte(btnModeWalk, btnModeCar, btnModeBike);
-            } else if (id == R.id.btnModeBike) {
+            } else if (btnModeBike != null && v == btnModeBike) {
                 currentTransportProfile = "bike";
                 atualizarBotoesTransporte(btnModeBike, btnModeCar, btnModeWalk);
             }
@@ -974,6 +982,48 @@ public class MapaFragment extends Fragment {
                 if (isAdded() && getContext() != null) {
                     Toast.makeText(getContext(), "Falha de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                 }
+
+            }
+        });
+    }
+    private void carregarMembrosCirculosNoMapa() {
+        if (!isAdded() || getContext() == null) return;
+
+        android.content.SharedPreferences prefs = requireActivity().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
+        long usuarioId = prefs.getLong("usuarioId_logado", prefs.getLong("usuariosId_logado", -1L));
+        if (usuarioId == -1L) return;
+
+        ApiClient.getApiService().listarMembrosCirculos(usuarioId).enqueue(new Callback<List<com.equipe1.aurora.domain.model.MembroMapaDTO>>() {
+            @Override
+            public void onResponse(Call<List<com.equipe1.aurora.domain.model.MembroMapaDTO>> call, Response<List<com.equipe1.aurora.domain.model.MembroMapaDTO>> response) {
+                if (!isAdded() || getContext() == null || map == null) return;
+
+                if (response.isSuccessful() && response.body() != null) {
+                    for (Marker m : marcadoresMembrosList) {
+                        map.getOverlays().remove(m);
+                    }
+                    marcadoresMembrosList.clear();
+
+                    for (com.equipe1.aurora.domain.model.MembroMapaDTO membro : response.body()) {
+                        if (membro.getLatitude() == null || membro.getLongitude() == null) continue;
+                        if (membro.getIdUsuario() != null && membro.getIdUsuario() == usuarioId) continue;
+
+                        Marker marker = new Marker(map);
+                        marker.setPosition(new GeoPoint(membro.getLatitude(), membro.getLongitude()));
+                        marker.setTitle(membro.getNome() + " (" + membro.getNomeCirculo() + ")");
+                        marker.setSnippet("Atualizado em: " + (membro.getUltimaAtualizacao() != null ? membro.getUltimaAtualizacao() : "agora"));
+                        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                        marker.setIcon(ContextCompat.getDrawable(requireContext(), R.drawable.ic_launcher_foreground));
+
+                        map.getOverlays().add(marker);
+                        marcadoresMembrosList.add(marker);
+                    }
+                    map.invalidate();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<com.equipe1.aurora.domain.model.MembroMapaDTO>> call, Throwable t) {
             }
         });
     }

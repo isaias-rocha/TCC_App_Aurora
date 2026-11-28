@@ -16,7 +16,6 @@ import com.equipe1.aurora.databinding.FragmentPerfilBinding;
 
 // Importações das Activities de destino
 import com.equipe1.aurora.ui.config.ConfigActivity;
-import com.equipe1.aurora.ui.contatos.ContatosFragment;
 import com.equipe1.aurora.ui.dispositivo.DispositivoFragment;
 import com.equipe1.aurora.ui.historico.HistoricoActivity;
 import com.equipe1.aurora.ui.planos.PlanosAssinaturaActivity;
@@ -61,11 +60,9 @@ public class PerfilFragment extends Fragment {
             Toast.makeText(requireContext(), "Tela Dispositivo Embarcado", Toast.LENGTH_SHORT).show();
         });
 
-        // 3. Contatos -> ContatosActivity
+        // 3. Contatos -> MensagensActivity
         binding.menuContatos.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), ContatosFragment.class));
-            Toast.makeText(requireContext(), "Tela Contatos", Toast.LENGTH_SHORT).show();
-
+            startActivity(new Intent(requireContext(), com.equipe1.aurora.ui.mensagens.MensagensActivity.class));
         });
 
         // 4. Histórico -> HistoricoActivity
