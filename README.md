@@ -5,14 +5,13 @@
 ![Android](https://img.shields.io/badge/Android-Nativo-3DDC84)
 ![Gradle](https://img.shields.io/badge/Gradle-Build-02303A)
 ![Retrofit](https://img.shields.io/badge/Retrofit-3.0.0-green)
-![Room](https://img.shields.io/badge/Room-2.8.5-blue)
 ![Status](https://img.shields.io/badge/Status-Em%20desenvolvimento-yellow)
 
 ## Sobre o projeto
 
-O Aurora Mobile é a aplicação Android do ecossistema Aurora, desenvolvido como Trabalho de Conclusão de Curso (TCC), com foco em segurança pessoal, prevenção de situações de risco e comunicação em emergências.
+O Aurora Mobile é a aplicação Android nativa do ecossistema Aurora, desenvolvido como Trabalho de Conclusão de Curso (TCC), com foco em segurança pessoal, prevenção de situações de risco e comunicação em emergências.
 
-A aplicação permite que usuários compartilhem sua localização, gerenciem círculos de confiança e utilizem recursos de segurança pessoal, comunicando-se com uma API central responsável pelas regras de negócio e persistência dos dados.
+A aplicação possui uma infraestrutura de backend própria, independente da API desenvolvida em NestJS para o Aurora Web.
 
 ## Funcionalidades
 
@@ -25,24 +24,23 @@ A aplicação permite que usuários compartilhem sua localização, gerenciem c�
 - Envio e recebimento de alertas SOS.
 - Mensagens e conversas entre usuários.
 - Visualização de áreas de risco.
-- Integração com o backend central do Aurora.
 
 ## Tecnologias utilizadas
 
 | Tecnologia | Finalidade |
 | --- | --- |
-| Java 17 | Linguagem principal da aplicação. |
+| Java | Linguagem principal da aplicação. |
 | Android SDK | Desenvolvimento Android nativo. |
 | XML | Construção das interfaces. |
 | Gradle | Automação de build e gerenciamento de dependências. |
 | Kotlin DSL | Configuração dos arquivos Gradle. |
 | Android Jetpack | Componentes e recursos da plataforma Android. |
-| Material Design | Componentes visuais e padronização da interface. |
+| Material Design | Padronização dos componentes visuais. |
 | View Binding | Acesso aos componentes das interfaces XML. |
 | Jetpack Navigation | Navegação entre telas e fragments. |
-| Retrofit 3.0.0 | Comunicação HTTP com a API REST. |
+| Retrofit | Comunicação HTTP com o backend. |
 | Gson | Serialização e desserialização de dados JSON. |
-| Room 2.8.5 | Persistência local baseada em SQLite. |
+| Room | Persistência local baseada em SQLite. |
 | OSMDroid | Renderização de mapas do OpenStreetMap. |
 | Google Play Services Location | Serviços de geolocalização. |
 | Google Play Services Auth | Suporte à autenticação Google. |
@@ -53,33 +51,33 @@ A aplicação permite que usuários compartilhem sua localização, gerenciem c�
 
 ## Arquitetura da aplicação
 
-A aplicação utiliza uma organização baseada na separação de responsabilidades, distribuindo componentes de interface, gerenciamento de estado, comunicação com serviços externos e persistência de dados.
+A aplicação possui uma organização baseada na separação de responsabilidades, distribuindo componentes de interface, gerenciamento de estado, comunicação HTTP e persistência local.
 
-Entre os principais componentes estão:
+### Principais componentes
 
 - **Activities:** gerenciamento das telas e fluxos da aplicação.
 - **Fragments:** componentes reutilizáveis de interface.
 - **ViewModels:** gerenciamento de estado e dados da interface.
-- **Adapters:** apresentação de coleções de dados em componentes visuais.
+- **Adapters:** apresentação de coleções de dados.
 - **API Client:** configuração da comunicação HTTP.
-- **API Service:** definição das operações disponibilizadas pela API REST.
+- **API Service:** definição das operações disponibilizadas pelo backend.
 - **Resources:** layouts, imagens, estilos e demais recursos visuais.
 
-### Comunicação entre componentes
+### Arquitetura atual
 
 ```mermaid
-flowchart LR
-    A[Interface Android] --> B[ViewModels]
-    B --> C[Retrofit / API Service]
-    C --> D[Backend NestJS]
-    D --> E[(MySQL)]
-    A --> F[Servicos de localizacao]
-    F --> G[Google Play Services]
-    A --> H[OSMDroid]
-    H --> I[OpenStreetMap]
+flowchart TD
+    A[Aurora Mobile - Java] --> B[Retrofit]
+    B --> C[Backend Mobile]
+    A --> D[Room / SQLite]
+    A --> E[Google Play Services]
+    A --> F[OSMDroid / OpenStreetMap]
+
+    G[Aurora Web - React] --> H[Backend NestJS]
+    H --> I[(MySQL)]
 ```
 
-O backend central concentra as regras de negócio compartilhadas entre as aplicações do ecossistema, enquanto o aplicativo Android é responsável pela experiência mobile e pela utilização dos recursos nativos do dispositivo.
+Atualmente, as aplicações Web e Mobile possuem backends independentes, permitindo que os responsaveis  desenvolva suas funcionalidades de acordo com as necessidades específicas de sua plataforma.
 
 ## Estrutura do projeto
 
@@ -107,36 +105,25 @@ TCC_App_Aurora/
 └── README.md
 ```
 
-### Principais diretórios e arquivos
+### Organização dos diretórios
 
 | Caminho | Responsabilidade |
 | --- | --- |
 | `app/src/main/java/` | Código-fonte da aplicação Android. |
 | `rede/api/` | Comunicação com o backend e definição dos serviços HTTP. |
-| `ui/` | Componentes de interface e funcionalidades organizadas em telas. |
-| `app/src/main/res/` | Recursos visuais, layouts XML, imagens e estilos. |
+| `ui/` | Componentes de interface e funcionalidades. |
+| `app/src/main/res/` | Layouts XML, imagens, estilos e recursos visuais. |
 | `AndroidManifest.xml` | Declaração de componentes e permissões Android. |
-| `gradle/libs.versions.toml` | Catálogo centralizado de versões e dependências. |
+| `gradle/libs.versions.toml` | Catálogo centralizado de dependências. |
 | `app/build.gradle.kts` | Configuração do módulo da aplicação. |
 
 ## Requisitos do ambiente
 
 - Android Studio.
-- JDK 17 ou ambiente compatível com a versão do Gradle e AGP.
-- Android SDK 37.
-- Emulador ou dispositivo físico com Android 10 ou superior.
-- Conexão com o backend para utilização dos recursos integrados.
-
-### Configurações Android
-
-| Configuração | Valor |
-| --- | --- |
-| Application ID | `com.equipe1.aurora` |
-| Minimum SDK | 29 |
-| Target SDK | 37 |
-| Compile SDK | 37 |
-| Version Name | 1.0 |
-| Version Code | 1 |
+- JDK compatível com a configuração do projeto.
+- Android SDK.
+- Emulador ou dispositivo físico Android.
+- Acesso ao backend da aplicação Mobile.
 
 ## Executando o projeto
 
@@ -154,9 +141,9 @@ cd TCC_App_Aurora
 
 ### 3. Configure o ambiente
 
-Abra o projeto utilizando o Android Studio e aguarde a sincronização das dependências do Gradle.
+Abra o projeto no Android Studio e aguarde a sincronização das dependências do Gradle.
 
-Configure os serviços externos necessários e verifique o endereço da API utilizado pelo aplicativo.
+Verifique as configurações dos serviços externos e o endereço do backend utilizado pela aplicação.
 
 ### 4. Execute a aplicação
 
@@ -192,30 +179,67 @@ gradlew.bat assembleDebug
 ./gradlew connectedAndroidTest
 ```
 
-Os testes instrumentados exigem um dispositivo Android ou emulador conectado.
-
 ## Ecossistema Aurora
 
 O Aurora é composto por diferentes repositórios, cada um responsável por uma parte do sistema.
 
 | Repositório | Responsabilidade | Tecnologias |
 | --- | --- | --- |
-| [Aurora Backend](https://github.com/Xavees/Aurora) | API central em construção, futuramente agregando ao Mobile | NestJS, TypeScript, TypeORM e MySQL |
-| [Aurora Web](https://github.com/Xavees/AuroraWeb) | Interface web do ecossistema. | React, TypeScript e Vite |
+| [Aurora Backend](https://github.com/Xavees/Aurora) | API destinada à centralização das regras de negócio e dos recursos do ecossistema. | NestJS, TypeScript, TypeORM e MySQL |
+| [Aurora Web](https://github.com/Xavees/AuroraWeb) | Interface web do ecossistema Aurora. | React, TypeScript e Vite |
 | [Aurora Embarcado](https://github.com/isaias-rocha/TCC_Dispositivo_Embarcado) | Dispositivo embarcado voltado à segurança pessoal. | Sistemas embarcados |
 | [Aurora TCC](https://github.com/isaias-rocha/TCC) | Repositório geral do Trabalho de Conclusão de Curso. | Documentação e recursos do projeto |
 
-### Visão geral do ecossistema
+## Evolução futura — Aurora Mobile Multiplataforma
+
+Como parte da evolução tecnológica do projeto Aurora, está previsto o desenvolvimento de uma nova aplicação mobile utilizando React Native e TypeScript.
+
+A nova aplicação será desenvolvida com uma abordagem multiplataforma, possibilitando a disponibilização do Aurora tanto para Android quanto para iOS, reduzindo a necessidade de manter implementações independentes para cada sistema operacional.
+
+Diferentemente da versão Android nativa atual, a futura aplicação será integrada diretamente ao backend desenvolvido em NestJS, compartilhando a mesma infraestrutura utilizada pelo Aurora Web.
+
+### Tecnologias previstas
+
+- React Native.
+- TypeScript.
+- API REST.
+- NestJS.
+- TypeORM.
+- MySQL.
+
+### Objetivos da evolução
+
+- Disponibilizar a aplicação para Android e iOS.
+- Centralizar as regras de negócio em um único backend.
+- Compartilhar dados entre as plataformas Web e Mobile.
+- Reduzir a duplicação de regras de negócio.
+- Padronizar os contratos de comunicação com a API.
+- Facilitar a manutenção e evolução do ecossistema.
+- Reaproveitar conhecimentos e contratos TypeScript entre aplicações.
+
+### Arquitetura futura
 
 ```mermaid
 flowchart TD
-    A[Aurora Mobile - Android] --> B[Aurora Backend - NestJS]
-    C[Aurora Web - React] --> B
-    D[Aurora Embarcado] -. Integracao .-> A
-    B --> E[(MySQL)]
+    A[Aurora Web - React]
+    B[Aurora Mobile - React Native]
+    C[Android]
+    D[iOS]
+    E[Backend Central - NestJS]
+    F[(MySQL)]
+    G[Dispositivo Embarcado]
+
+    C --> B
+    D --> B
+    A --> E
+    B --> E
+    E --> F
+    G -. Integracao prevista .-> B
 ```
 
-A separação dos componentes permite o desenvolvimento, versionamento e manutenção independente das aplicações, mantendo a centralização das regras de negócio no backend.
+A centralização do backend permitirá que diferentes clientes consumam os mesmos serviços, mantendo consistência nas regras de negócio, autenticação, autorização e persistência dos dados.
+
+A versão Android nativa representa a implementação original do Aurora Mobile, enquanto a futura versão multiplataforma representa uma nova etapa de evolução arquitetural do projeto.
 
 ## Equipe de desenvolvimento
 
@@ -223,12 +247,18 @@ A separação dos componentes permite o desenvolvimento, versionamento e manuten
 - Luís Fernando Almeida de Oliveira
 - Matheus Trindade do Nascimento
 - Gilson Reis Soares
-- Julio Cesar
-
 
 ## Status do projeto
 
-O projeto encontra-se em desenvolvimento acadêmico, com funcionalidades em implementação, integração e validação.
+| Componente | Status |
+| --- | --- |
+| Mobile Android nativo | Em desenvolvimento |
+| Backend Mobile independente | Arquitetura atual |
+| Backend NestJS | Em desenvolvimento |
+| Aplicação Web | Em desenvolvimento |
+| Dispositivo embarcado | Em desenvolvimento |
+| Mobile React Native | Planejamento futuro |
+| Integração centralizada Web e Mobile | Planejamento futuro |
 
 ---
 
