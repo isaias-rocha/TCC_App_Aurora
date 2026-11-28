@@ -1,42 +1,86 @@
 package com.equipe1.aurora.rede.api;
 
 import com.equipe1.aurora.domain.model.AlertaSos;
+import com.equipe1.aurora.domain.model.AreaRisco;
 import com.equipe1.aurora.domain.model.BairroPoligono;
 import com.equipe1.aurora.domain.model.Circulo;
+import com.equipe1.aurora.domain.model.Contato;
 import com.equipe1.aurora.domain.model.MembroMapaDTO;
 import com.equipe1.aurora.domain.model.OcorrenciaCrime;
-import com.equipe1.aurora.domain.model.UsuarioDto;
-import com.equipe1.aurora.ui.contacts.Contato;
-import com.equipe1.aurora.domain.model.AreaRisco;
+import com.equipe1.aurora.domain.model.SolicitacaoContatoDTO;
+import com.equipe1.aurora.infra.dto.ConsultaResponseDto;
+import com.equipe1.aurora.infra.dto.UsuarioDto;
+import com.equipe1.aurora.infra.local.entity.AlertaSosEntity;
 
 import java.util.List;
+import java.util.Map;
+
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
-import retrofit2.http.Field;
-import retrofit2.http.FormUrlEncoded;
 import retrofit2.http.GET;
+import retrofit2.http.Headers;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 
 public interface ApiService {
+
+    // =========================================================================
+    // BLOCO 1: AUTENTICAÇÃO DE USUÁRIOS
+    // =========================================================================
     @POST("api/auth/cadastro")
     Call<UsuarioDto> cadastrarUsuario(@Body UsuarioDto usuario);
 
     @POST("api/auth/login")
     Call<UsuarioDto> realizarLoginApi(@Body UsuarioDto usuario);
 
-    @POST("api/mapa/crimes")
-    Call<OcorrenciaCrime> registrarCrime(@Body OcorrenciaCrime novaOcorrencia);
-
-    @FormUrlEncoded
-    @POST("api/contatos/enviar-convite")
-    Call<Void> enviarSolicitacaoContato(
-            @Field("usuarioId") Long usuarioId,
-            @Field("contatoId") Long contatoId
+    @PUT("api/usuarios/{id}/foto")
+    Call<UsuarioDto> atualizarFotoPerfil(
+            @Path("id") Long usuarioId,
+            @Body Map<String, String> body
     );
+
+    // =========================================================================
+    // BLOCO 2: CONSULTA DE DISPOSITIVOS E RASTREAMENTO GPS (ESP32 / OFFLINE)
+    // =========================================================================
+    @Headers("X-API-Key: equipe01-aurora")
+    @GET("consultar.php")
+    Call<ConsultaResponseDto> consultarDispositivos(
+            @Query("limite") Integer limite,
+            @Query("ordem") String ordem
+    );
+
+    @Headers("X-API-Key: equipe01-aurora")
+    @GET("consultar.php")
+    Call<ConsultaResponseDto> consultarDispositivoPorUid(
+            @Query("device_uid") String deviceUid,
+            @Query("sos") Boolean sos,
+            @Query("limite") Integer limite
+    );
+
+    @Headers("X-API-Key: equipe01-aurora")
+    @POST("sincronizar_sos.php")
+    Call<Void> sincronizarAlertaOffline(@Body AlertaSosEntity alerta);
+
+    // =========================================================================
+    // BLOCO 3: GESTÃO DE CONTATOS E SOLICITAÇÕES
+    // =========================================================================
+    @POST("api/contatos/solicitar")
+    Call<okhttp3.ResponseBody> enviarSolicitacaoContato(
+            @Query("remetenteId") Long remetenteId,
+            @Query("identificador") String identificador
+    );
+
+    @GET("api/contatos/solicitacoes/{usuarioId}")
+    Call<List<SolicitacaoContatoDTO>> listarSolicitacoesPendentes(@Path("usuarioId") Long usuarioId);
+
+    @POST("api/contatos/solicitacoes/{idSolicitacao}/aceitar")
+    Call<Void> aceitarSolicitacaoContato(@Path("idSolicitacao") Long idSolicitacao);
+
+    @POST("api/contatos/solicitacoes/{idSolicitacao}/recusar")
+    Call<Void> recusarSolicitacaoContato(@Path("idSolicitacao") Long idSolicitacao);
 
     @GET("api/contatos/{usuarioId}")
     Call<List<Contato>> listarContatos(@Path("usuarioId") Long usuarioId);
@@ -44,25 +88,30 @@ public interface ApiService {
     @DELETE("api/contatos/{id}")
     Call<Void> deletarContato(@Path("id") Long contatoId);
 
-    @FormUrlEncoded
     @PUT("api/contatos/{id}/sos")
     Call<Void> atualizarSosContato(
             @Path("id") Long contatoId,
-            @Field("isSos") boolean isSos
+            @Query("isSos") boolean isSos
     );
 
+    // =========================================================================
+    // BLOCO 4: ÁREAS DE RISCO, POLÍGONOS E MAPAS
+    // =========================================================================
     @GET("api/riscos")
     Call<List<AreaRisco>> listarRiscos();
 
-    // Bairro (polígonos e áreas de risco)
     @GET("api/mapa/bairros")
     Call<List<BairroPoligono>> listarBairros();
 
-    // Ocorrências de crimes
     @GET("api/mapa/crimes")
     Call<List<OcorrenciaCrime>> listarCrimes();
 
-    // --- CÍRCULOS FAMILIARES ---
+    @POST("api/mapa/crimes")
+    Call<OcorrenciaCrime> registrarCrime(@Body OcorrenciaCrime novaOcorrencia);
+
+    // =========================================================================
+    // BLOCO 5: CÍRCULOS FAMILIARES (CirculoSosController)
+    // =========================================================================
     @POST("api/circulos")
     Call<Circulo> criarCirculo(
             @Query("usuarioId") Long usuarioId,
@@ -70,7 +119,7 @@ public interface ApiService {
     );
 
     @POST("api/circulos/entrar")
-    Call<Object> entrarNoCirculo(
+    Call<Void> entrarNoCirculo(
             @Query("usuarioId") Long usuarioId,
             @Query("codigo") String codigo
     );
@@ -78,7 +127,28 @@ public interface ApiService {
     @GET("api/circulos/{usuarioId}/membros")
     Call<List<MembroMapaDTO>> listarMembrosCirculos(@Path("usuarioId") Long usuarioId);
 
-    // --- LOCALIZAÇÃO E SOS ---
+    @DELETE("api/circulos/{idCirculo}/membros/{membroUsuarioId}")
+    Call<Void> removerMembroCirculo(
+            @Path("idCirculo") Long idCirculo,
+            @Path("membroUsuarioId") Long membroUsuarioId,
+            @Query("adminId") Long adminId
+    );
+
+    @DELETE("api/circulos/{idCirculo}/sair")
+    Call<Void> sairDoCirculo(
+            @Path("idCirculo") Long idCirculo,
+            @Query("usuarioId") Long usuarioId
+    );
+
+    @POST("api/contatos/marcar-membro")
+    Call<Contato> marcarMembroComoContatoEmergencia(
+            @Query("usuarioId") Long usuarioId,
+            @Query("membroUsuarioId") Long membroUsuarioId
+    );
+
+    // =========================================================================
+    // BLOCO 6: LOCALIZAÇÃO EM TEMPO REAL E ALERTAS SOS (CirculoSosController)
+    // =========================================================================
     @POST("api/localizacao")
     Call<Void> enviarLocalizacao(
             @Query("usuarioId") Long usuarioId,

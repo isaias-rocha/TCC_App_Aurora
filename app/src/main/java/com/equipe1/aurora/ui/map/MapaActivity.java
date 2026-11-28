@@ -62,7 +62,7 @@ public class MapaActivity extends AppCompatActivity {
         });
 
         map = findViewById(R.id.map);
-        btnToggleRiscos = findViewById(R.id.btnToggleRiscos);
+        btnToggleRiscos = findViewById(R.id.btnAlternarRiscos);
 
         if (btnToggleRiscos != null) {
             btnToggleRiscos.setOnClickListener(v -> alternarVisualizacaoRiscos());

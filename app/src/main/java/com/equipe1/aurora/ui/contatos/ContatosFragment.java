@@ -4,11 +4,15 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -18,11 +22,15 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.equipe1.aurora.R;
-import com.equipe1.aurora.infra.network.api.ApiClient;
 import com.equipe1.aurora.domain.model.Contato;
+import com.equipe1.aurora.domain.model.SolicitacaoContatoDTO;
+import com.equipe1.aurora.rede.api.ApiClient;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -32,64 +40,83 @@ public class ContatosFragment extends Fragment {
     private RecyclerView recyclerView;
     private ContatoAdapter contatoAdapter;
     private Button btnAdicionarContato;
-    private  Long usuarioIdLogado;
+    private Long usuarioIdLogado;
+
+    private final Handler handlerAtualizacao = new Handler(Looper.getMainLooper());
+    private final Set<Long> solicitacoesJaExibidas = new HashSet<>();
+    private boolean dialogoSolicitacaoAberto = false;
+
+    private final Runnable atualizadorContatosRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isAdded() && usuarioIdLogado != null && usuarioIdLogado != -1L) {
+                carregarContatosDaApi();
+                verificarSolicitacoesPendentes();
+                handlerAtualizacao.postDelayed(this, 5000L); // Atualiza a cada 5 segundos
+            }
+        }
+    };
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        //Infla o layut do fragmento
         View view = inflater.inflate(R.layout.fragment_contatos, container, false);
 
-        //Mapeando os componentes da tela
         recyclerView = view.findViewById(R.id.rv_contatos);
         btnAdicionarContato = view.findViewById(R.id.btn_adicionar_contato);
-
-        //Configurando o RecycleView
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
 
-        //Recuperar o ID do usuário logado armazenado no SharedPreferences
         SharedPreferences prefs = requireActivity().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
-        usuarioIdLogado = prefs.getLong("usuarioId_logado", prefs.getLong("usuariosId_logado", -1L)); //-1 se não encontrar
+        usuarioIdLogado = prefs.getLong("usuarioId_logado", prefs.getLong("usuariosId_logado", -1L));
 
-        //Carregar os contatos reais do servirdor
-        if(usuarioIdLogado != -1L){
-            carregarContatosDaApi();
-        }else {
-            Toast.makeText(getContext(), "Erro: Usuário não identificado.", Toast.LENGTH_SHORT).show();
-        }
-
-        //Configuração do borão Azul: Abrir Dialong para adicionar contato
-        btnAdicionarContato.setOnClickListener(v -> abrirDialogAdicionarContato());
+        btnAdicionarContato.setOnClickListener(v -> abrirDialogEnviarSolicitacao());
 
         return view;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (usuarioIdLogado != null && usuarioIdLogado != -1L) {
+            handlerAtualizacao.removeCallbacks(atualizadorContatosRunnable);
+            handlerAtualizacao.post(atualizadorContatosRunnable);
+        } else {
+            Toast.makeText(getContext(), "Erro: Usuário não identificado.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        handlerAtualizacao.removeCallbacks(atualizadorContatosRunnable);
     }
 
     private void carregarContatosDaApi() {
         ApiClient.getApiService().listarContatos(usuarioIdLogado).enqueue(new Callback<List<Contato>>() {
             @Override
-            public void onResponse(Call<List<Contato>> call, Response<List<Contato>> response) {
+            public void onResponse(@NonNull Call<List<Contato>> call, @NonNull Response<List<Contato>> response) {
+                if (!isAdded() || getContext() == null) return;
                 if (response.isSuccessful() && response.body() != null) {
                     List<Contato> listaContatos = response.body();
 
                     contatoAdapter = new ContatoAdapter(listaContatos, new ContatoAdapter.OnContatoListener() {
                         @Override
                         public void onDeleteClick(Long id) {
-                            // Chamada Retrofit para deletar
                             ApiClient.getApiService().deletarContato(id).enqueue(new Callback<Void>() {
                                 @Override
-                                public void onResponse(Call<Void> call, Response<Void> response) {
-                                    if (getContext() == null) return;
+                                public void onResponse(@NonNull Call<Void> call, @NonNull Response<Void> response) {
+                                    if (!isAdded() || getContext() == null) return;
                                     if (response.isSuccessful()) {
                                         Toast.makeText(getContext(), "Contato removido com sucesso!", Toast.LENGTH_SHORT).show();
-                                        carregarContatosDaApi(); // Recarrega a lista
+                                        carregarContatosDaApi();
                                     } else {
                                         Toast.makeText(getContext(), "Erro ao remover contato.", Toast.LENGTH_SHORT).show();
                                     }
                                 }
 
                                 @Override
-                                public void onFailure(Call<Void> call, Throwable t) {
-                                    if (getContext() != null) {
+                                public void onFailure(@NonNull Call<Void> call, @NonNull Throwable t) {
+                                    if (isAdded() && getContext() != null) {
                                         Toast.makeText(getContext(), "Erro de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                                     }
                                 }
@@ -98,19 +125,17 @@ public class ContatosFragment extends Fragment {
 
                         @Override
                         public void onSosChecked(Long id, boolean isChecked) {
-                            // Chamada Retrofit para atualizar o SOS corrigida com .enqueue()
                             ApiClient.getApiService().atualizarSosContato(id, isChecked).enqueue(new Callback<Void>() {
                                 @Override
-                                public void onResponse(Call<Void> call, Response<Void> response) {
-                                    if (getContext() == null) return;
-                                    if (!response.isSuccessful()) {
+                                public void onResponse(@NonNull Call<Void> call, @NonNull Response<Void> response) {
+                                    if (isAdded() && getContext() != null && !response.isSuccessful()) {
                                         Toast.makeText(getContext(), "Erro ao atualizar Status SOS", Toast.LENGTH_SHORT).show();
                                     }
                                 }
 
                                 @Override
-                                public void onFailure(Call<Void> call, Throwable t) {
-                                    if (getContext() != null) {
+                                public void onFailure(@NonNull Call<Void> call, @NonNull Throwable t) {
+                                    if (isAdded() && getContext() != null) {
                                         Toast.makeText(getContext(), "Erro de conexão.", Toast.LENGTH_SHORT).show();
                                     }
                                 }
@@ -122,33 +147,143 @@ public class ContatosFragment extends Fragment {
             }
 
             @Override
-            public void onFailure(Call<List<Contato>> call, Throwable t) {
-                if (getContext() != null) {
-                    Toast.makeText(getContext(), "Erro de Conexão ao Buscar Contatos", Toast.LENGTH_SHORT).show();
+            public void onFailure(@NonNull Call<List<Contato>> call, @NonNull Throwable t) {
+                // Evita flood de Toast durante atualização periódica
+            }
+        });
+    }
+
+    private void verificarSolicitacoesPendentes() {
+        if (dialogoSolicitacaoAberto) return;
+
+        ApiClient.getApiService().listarSolicitacoesPendentes(usuarioIdLogado).enqueue(new Callback<List<SolicitacaoContatoDTO>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<SolicitacaoContatoDTO>> call, @NonNull Response<List<SolicitacaoContatoDTO>> response) {
+                if (!isAdded() || getContext() == null || dialogoSolicitacaoAberto) return;
+
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    for (SolicitacaoContatoDTO sol : response.body()) {
+                        if (sol.getIdSolicitacao() != null && !solicitacoesJaExibidas.contains(sol.getIdSolicitacao())) {
+                            solicitacoesJaExibidas.add(sol.getIdSolicitacao());
+                            mostrarDialogSolicitacaoRecebida(sol);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<SolicitacaoContatoDTO>> call, @NonNull Throwable t) {}
+        });
+    }
+
+    private void mostrarDialogSolicitacaoRecebida(SolicitacaoContatoDTO sol) {
+        if (!isAdded() || getContext() == null) return;
+        dialogoSolicitacaoAberto = true;
+
+        String contatoInfo = (sol.getTelefoneRemetente() != null && !sol.getTelefoneRemetente().isEmpty())
+                ? sol.getTelefoneRemetente()
+                : sol.getEmailRemetente();
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Solicitação de Contato")
+                .setMessage(sol.getNomeRemetente() + " (" + contatoInfo + ") quer adicionar você como contato de emergência.\n\nDeseja aceitar?")
+                .setCancelable(false)
+                .setPositiveButton("Aceitar", (dialog, which) -> {
+                    dialogoSolicitacaoAberto = false;
+                    responderSolicitacao(sol.getIdSolicitacao(), true);
+                })
+                .setNegativeButton("Recusar", (dialog, which) -> {
+                    dialogoSolicitacaoAberto = false;
+                    responderSolicitacao(sol.getIdSolicitacao(), false);
+                })
+                .show();
+    }
+
+    private void responderSolicitacao(Long idSolicitacao, boolean aceitar) {
+        Call<Void> chamada = aceitar
+                ? ApiClient.getApiService().aceitarSolicitacaoContato(idSolicitacao)
+                : ApiClient.getApiService().recusarSolicitacaoContato(idSolicitacao);
+
+        chamada.enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(@NonNull Call<Void> call, @NonNull Response<Void> response) {
+                if (!isAdded() || getContext() == null) return;
+                if (response.isSuccessful()) {
+                    Toast.makeText(getContext(),
+                            aceitar ? "Contato aceito e adicionado à sua lista!" : "Solicitação recusada.",
+                            Toast.LENGTH_SHORT).show();
+                    carregarContatosDaApi();
+                } else {
+                    Toast.makeText(getContext(), "Erro ao responder solicitação.", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<Void> call, @NonNull Throwable t) {
+                if (isAdded() && getContext() != null) {
+                    Toast.makeText(getContext(), "Falha de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                 }
             }
         });
     }
-    private void abrirDialogAdicionarContato() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
-        builder.setTitle("Adicionar Contato");
 
-        final  EditText input = new EditText(getContext());
-        input.setHint("Digite o telefone do contato");
-        builder.setView(input);
+    // Janela simplificada: apenas 1 campo (E-mail ou Telefone)
+    private void abrirDialogEnviarSolicitacao() {
+        if (getContext() == null || usuarioIdLogado == null || usuarioIdLogado == -1L) {
+            Toast.makeText(getContext(), "Usuário não identificado.", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-        builder.setPositiveButton("Enviar Convite", (dialog, which) ->{
-            String telefone = input.getText().toString().trim();
-            if (!telefone.isEmpty()) {
-                //Se você tiver uma rota que busca ou adiciona por telefone:
-                Toast.makeText(getContext(), "Enviando convite para: " + telefone, Toast.LENGTH_SHORT).show();
-                // Exemplo: ApiClient.getApiService().enviarConviteContato(usuarioIdLogado, telefone)...
-            }else {
-                Toast.makeText(getContext(), "Digite um telefone válido", Toast.LENGTH_SHORT).show();
-            }
-        });
+        LinearLayout layout = new LinearLayout(requireContext());
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        layout.setPadding(pad, pad / 2, pad, 0);
 
-        builder.setNegativeButton("Cancelar", (dialog, which) -> dialog.cancel());
-        builder.show();
+        final EditText etIdentificador = new EditText(requireContext());
+        etIdentificador.setHint("Digite o e-mail ou telefone");
+        etIdentificador.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        layout.addView(etIdentificador);
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Adicionar Contato")
+                .setMessage("Informe o e-mail ou telefone cadastrado da pessoa para enviar uma solicitação:")
+                .setView(layout)
+                .setPositiveButton("Enviar Solicitação", (dialog, which) -> {
+                    String identificador = etIdentificador.getText().toString().trim();
+                    if (identificador.isEmpty()) {
+                        Toast.makeText(getContext(), "Digite um e-mail ou telefone.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    ApiClient.getApiService()
+                            .enviarSolicitacaoContato(usuarioIdLogado, identificador)
+                            .enqueue(new Callback<ResponseBody>() {
+                                @Override
+                                public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+                                    if (!isAdded() || getContext() == null) return;
+                                    if (response.isSuccessful()) {
+                                        Toast.makeText(getContext(), "Solicitação enviada com sucesso!", Toast.LENGTH_LONG).show();
+                                    } else {
+                                        String erroMsg = "Usuário não encontrado ou já solicitado.";
+                                        try {
+                                            if (response.errorBody() != null) {
+                                                erroMsg = response.errorBody().string();
+                                            }
+                                        } catch (Exception ignored) {}
+                                        Toast.makeText(getContext(), erroMsg, Toast.LENGTH_LONG).show();
+                                    }
+                                }
+
+                                @Override
+                                public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                                    if (isAdded() && getContext() != null) {
+                                        Toast.makeText(getContext(), "Falha de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                            });
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 }

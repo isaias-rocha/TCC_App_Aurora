@@ -59,10 +59,11 @@ public class ContatoAdapter extends RecyclerView.Adapter<ContatoAdapter.ViewHold
         });
 
         holder.btnDeletar.setOnClickListener(v -> listener.onDeleteClick(contato.getId())); // Ajuste rápido de visualização
-        //O Glinde
         Glide.with(holder.itemView.getContext())
-                .load(contato.getUrlFoto())// Puxa direto da string que veio do banco
-                .placeholder(R.drawable.ic_launcher_foreground)// Imagem padrão enquanto carrega
+                .load(contato.getUrlFoto())
+                .placeholder(R.drawable.ic_perfil)
+                .error(R.drawable.ic_perfil)
+                .circleCrop()
                 .into(holder.imgPerfil);
     }
 

@@ -5,6 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
+    android:clickable="true"
+    android:focusable="true"
     app:cardBackgroundColor="?attr/colorSurface"
     app:cardCornerRadius="14dp"
     app:cardElevation="0dp"
@@ -22,7 +24,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/colorSurfaceVariant"
-            android:padding="8dp"
+            android:padding="4dp"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_perfil2"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -44,34 +46,46 @@
         <!-- Nome do Contato/Grupo -->
         <TextView
             android:id="@+id/tv_nome_conversa"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="15sp"
-            app:layout_constrainedWidth="true"
-            app:layout_constraintHorizontal_bias="0"
-            app:layout_constraintHorizontal_chainStyle="packed"
+            app:layout_constraintEnd_toStartOf="@id/check_sos_conversa"
             app:layout_constraintStart_toEndOf="@id/iv_avatar_conversa"
             app:layout_constraintTop_toTopOf="@id/iv_avatar_conversa"
             tools:text="Usuário" />
+
+        <!-- CheckBox SOS -->
+        <CheckBox
+            android:id="@+id/check_sos_conversa"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:text="SOS"
+            android:textAppearance="@style/TextAppearance.Aurora.Body"
+            android:textColor="@color/vermelho_alerta"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            app:buttonTint="@color/vermelho_alerta"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/btn_deletar_contato"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <!-- Horário -->
         <TextView
             android:id="@+id/tv_hora_conversa"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Aurora.Body"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="12sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/tv_nome_conversa"
-            tools:text="07:30" />
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/btn_deletar_contato"
+            app:layout_constraintTop_toTopOf="@id/tv_nome_conversa" />
 
-        <!-- Última Mensagem -->
+        <!-- Última Mensagem / Telefone -->
         <TextView
             android:id="@+id/tv_ultima_mensagem"
             android:layout_width="0dp"
@@ -85,7 +99,7 @@
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="13sp"
             app:layout_constraintBottom_toBottomOf="@id/iv_avatar_conversa"
-            app:layout_constraintEnd_toStartOf="@id/tv_badge_nao_lidas"
+            app:layout_constraintEnd_toStartOf="@id/check_sos_conversa"
             app:layout_constraintStart_toEndOf="@id/iv_avatar_conversa"
             app:layout_constraintTop_toBottomOf="@id/tv_nome_conversa"
             tools:text="Olá, tudo bem?" />
@@ -95,16 +109,31 @@
             android:id="@+id/tv_badge_nao_lidas"
             android:layout_width="22dp"
             android:layout_height="22dp"
+            android:layout_marginEnd="6dp"
             android:background="@drawable/bg_circulo"
             android:gravity="center"
             android:textAppearance="@style/TextAppearance.Aurora.Body"
             android:textColor="?attr/colorOnPrimary"
             android:textSize="11sp"
             android:textStyle="bold"
+            android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/tv_ultima_mensagem"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/btn_deletar_contato"
             app:layout_constraintTop_toTopOf="@id/tv_ultima_mensagem"
             tools:text="1" />
+
+        <!-- Lixeirinha para deletar contato -->
+        <ImageButton
+            android:id="@+id/btn_deletar_contato"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Remover contato"
+            android:src="@android:drawable/ic_menu_delete"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="#D32F2F" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

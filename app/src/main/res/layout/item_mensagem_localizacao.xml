@@ -32,7 +32,7 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:contentDescription="Ícone de localização"
-                android:src="@drawable/ic_location_on"
+                android:src="@drawable/ic_localizacao"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"

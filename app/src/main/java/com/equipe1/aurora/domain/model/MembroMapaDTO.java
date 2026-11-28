@@ -3,6 +3,12 @@ package com.equipe1.aurora.domain.model;
 import com.google.gson.annotations.SerializedName;
 
 public class MembroMapaDTO {
+    @SerializedName("idCirculo")
+    private Long idCirculo;
+
+    @SerializedName("codigoConvite")
+    private String codigoConvite;
+
     @SerializedName("idUsuario")
     private Long idUsuario;
 
@@ -27,6 +33,8 @@ public class MembroMapaDTO {
     @SerializedName("ultimaAtualizacao")
     private String ultimaAtualizacao;
 
+    public Long getIdCirculo() { return idCirculo; }
+    public String getCodigoConvite() { return codigoConvite; }
     public Long getIdUsuario() { return idUsuario; }
     public String getNome() { return nome; }
     public String getFotoUrl() { return fotoUrl; }

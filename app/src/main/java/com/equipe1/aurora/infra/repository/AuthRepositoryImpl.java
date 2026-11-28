@@ -6,8 +6,8 @@ package com.equipe1.aurora.infra.repository;
 import com.equipe1.aurora.domain.model.Usuario;
 import com.equipe1.aurora.domain.repository.AuthRepository;
 import com.equipe1.aurora.infra.dto.UsuarioDto;
-import com.equipe1.aurora.infra.network.api.ApiClient;
-import com.equipe1.aurora.infra.network.api.ApiService;
+import com.equipe1.aurora.rede.api.ApiClient;
+import com.equipe1.aurora.rede.api.ApiService;
 
 import retrofit2.Call;
 import retrofit2.Callback;

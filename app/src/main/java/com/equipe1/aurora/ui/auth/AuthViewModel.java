@@ -7,7 +7,7 @@ import android.util.Patterns;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
-import com.equipe1.aurora.infra.network.api.ApiClient;
+import com.equipe1.aurora.rede.api.ApiClient;
 import com.equipe1.aurora.infra.dto.UsuarioDto;
 
 

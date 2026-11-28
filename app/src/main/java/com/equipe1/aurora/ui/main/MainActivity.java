@@ -6,6 +6,8 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.MenuItem;
 import android.widget.Toast;
 
@@ -21,7 +23,10 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.equipe1.aurora.R;
 import com.equipe1.aurora.databinding.ActivityMainBinding;
+import com.equipe1.aurora.domain.model.AlertaSos;
+import com.equipe1.aurora.rede.api.ApiClient;
 import com.equipe1.aurora.ui.historico.HistoricoActivity;
+import com.equipe1.aurora.ui.mensagens.MensagensActivity;
 import com.equipe1.aurora.ui.planos.PlanosAssinaturaActivity;
 import com.equipe1.aurora.ui.solicitacao.SolicitacaoAmizadeActivity;
 import com.equipe1.aurora.ui.config.ConfigActivity;
@@ -29,11 +34,34 @@ import com.equipe1.aurora.ui.acessibilidade.AcessibilidadeActivity;
 import com.equipe1.aurora.ui.auth.LoginActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String CHAVE_IDIOMA = "key_idioma";
     private ActivityMainBinding binding;
     private SharedPreferences preferencias;
+
+    private final Handler handlerSos = new Handler(Looper.getMainLooper());
+    private final Set<Long> alertasSosJaNotificados = new HashSet<>();
+    private boolean dialogoSosAberto = false;
+    private NavController navControllerPrincipal;
+
+    private final Runnable monitorSosRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isFinishing()) {
+                verificarAlertasSosRecebidos();
+                handlerSos.postDelayed(this, 5000L);
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,12 +79,18 @@ public class MainActivity extends AppCompatActivity {
 
         if (navHostFragment != null) {
             NavController controladorNavegacao = navHostFragment.getNavController();
+            this.navControllerPrincipal = controladorNavegacao;
 
             // 1. Configuração da barra de navegação inferior (BottomNavigationView)
             binding.bottomNavigation.setOnItemSelectedListener(item -> {
                 int itemId = item.getItemId();
 
                 if (itemId == R.id.placeholder) return false;
+
+                if (itemId == R.id.nav_contatos) {
+                    startActivity(new Intent(this, MensagensActivity.class));
+                    return false;
+                }
 
                 if (itemId == R.id.nav_menu) {
                     binding.drawerLayout.openDrawer(GravityCompat.START);
@@ -244,6 +278,73 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(this, "Idioma alterado para: " + idiomas[which], Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handlerSos.removeCallbacks(monitorSosRunnable);
+        handlerSos.post(monitorSosRunnable);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        handlerSos.removeCallbacks(monitorSosRunnable);
+    }
+
+    private void verificarAlertasSosRecebidos() {
+        Long meuId = preferencias.getLong("usuarioId_logado", preferencias.getLong("usuariosId_logado", -1L));
+        if (meuId == -1L || dialogoSosAberto) return;
+
+        ApiClient.getApiService().buscarAlertasSosAtivos(meuId).enqueue(new Callback<List<AlertaSos>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<AlertaSos>> call, @NonNull Response<List<AlertaSos>> response) {
+                if (isFinishing() || dialogoSosAberto) return;
+                if (response.isSuccessful() && response.body() != null) {
+                    for (AlertaSos alerta : response.body()) {
+                        if (alerta.getIdAlerta() == null) continue;
+                        if (alerta.getUsuario() != null && meuId.equals(alerta.getUsuario().getId())) continue;
+
+                        if (!alertasSosJaNotificados.contains(alerta.getIdAlerta())) {
+                            alertasSosJaNotificados.add(alerta.getIdAlerta());
+                            exibirDialogAlertaSos(alerta);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<AlertaSos>> call, @NonNull Throwable t) {}
+        });
+    }
+
+    private void exibirDialogAlertaSos(AlertaSos alerta) {
+        if (isFinishing()) return;
+        dialogoSosAberto = true;
+
+        String nomePessoa = (alerta.getUsuario() != null && alerta.getUsuario().getNome() != null)
+                ? alerta.getUsuario().getNome()
+                : "Um contato de emergência";
+        String origem = alerta.getOrigem() != null ? alerta.getOrigem() : "APP";
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("🚨 ALERTA DE EMERGÊNCIA SOS!")
+                .setMessage(nomePessoa + " acionou o botão SOS (via " + origem + ") e precisa de ajuda!\n\nDeseja abrir o mapa para ver a localização exata?")
+                .setCancelable(false)
+                .setPositiveButton("Abrir no Mapa", (dialog, which) -> {
+                    dialogoSosAberto = false;
+                    if (navControllerPrincipal != null && alerta.getLatitude() != null && alerta.getLongitude() != null) {
+                        Bundle args = new Bundle();
+                        args.putDouble("LATITUDE_SOS", alerta.getLatitude());
+                        args.putDouble("LONGITUDE_SOS", alerta.getLongitude());
+                        args.putString("NOME_SOS", nomePessoa);
+                        navControllerPrincipal.navigate(R.id.nav_mapa, args);
+                    }
+                })
+                .setNegativeButton("Fechar", (dialog, which) -> dialogoSosAberto = false)
                 .show();
     }
 

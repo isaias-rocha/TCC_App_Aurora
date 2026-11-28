@@ -200,8 +200,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_enviar_mensagem"
             style="@style/Widget.Material3.Button.IconButton.Filled"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="@string/chat_desc_enviar"
             android:insetLeft="0dp"
             android:insetTop="0dp"
