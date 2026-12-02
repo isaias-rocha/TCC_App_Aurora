@@ -2,9 +2,6 @@ package com.equipe1.aurora.ui.main;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.widget.Toast;
@@ -21,12 +18,12 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.equipe1.aurora.R;
 import com.equipe1.aurora.databinding.ActivityMainBinding;
+import com.equipe1.aurora.ui.acessibilidade.AcessibilidadeActivity;
+import com.equipe1.aurora.ui.auth.LoginActivity;
+import com.equipe1.aurora.ui.config.ConfigActivity;
 import com.equipe1.aurora.ui.historico.HistoricoActivity;
 import com.equipe1.aurora.ui.planos.PlanosAssinaturaActivity;
 import com.equipe1.aurora.ui.solicitacao.SolicitacaoAmizadeActivity;
-import com.equipe1.aurora.ui.config.ConfigActivity;
-import com.equipe1.aurora.ui.acessibilidade.AcessibilidadeActivity;
-import com.equipe1.aurora.ui.auth.LoginActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class MainActivity extends AppCompatActivity {
@@ -39,13 +36,11 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Inflação da Activity usando ViewBinding
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         preferencias = getSharedPreferences("AuroraPrefs", MODE_PRIVATE);
 
-        // Inicialização do NavHostFragment do Navigation Component
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment);
 
@@ -57,11 +52,6 @@ public class MainActivity extends AppCompatActivity {
                 int itemId = item.getItemId();
 
                 if (itemId == R.id.placeholder) return false;
-
-                if (itemId == R.id.nav_menu) {
-                    binding.drawerLayout.openDrawer(GravityCompat.START);
-                    return false;
-                }
 
                 if (controladorNavegacao.getCurrentDestination() != null &&
                         controladorNavegacao.getCurrentDestination().getId() == itemId) {
@@ -111,7 +101,7 @@ public class MainActivity extends AppCompatActivity {
                     try {
                         controladorNavegacao.navigate(R.id.drawer_dispositivo);
                     } catch (Exception e) {
-                        controladorNavegacao.navigate(R.id.drawer_dispositivo);
+                        e.printStackTrace();
                     }
                 } else if (itemId == R.id.drawer_mapa) {
                     try {
@@ -132,11 +122,10 @@ public class MainActivity extends AppCompatActivity {
                 } else if (itemId == R.id.drawer_idioma) {
                     abrirDialogoIdioma();
                 } else if (itemId == R.id.drawer_logout) {
-                    // Confirmação ao clicar em Sair do Menu Lateral
                     exibirDialogoConfirmacaoLogout();
                 }
 
-                binding.drawerLayout.closeDrawer(GravityCompat.START);
+                binding.drawerLayout.closeDrawer(GravityCompat.END);
                 return true;
             });
 
@@ -159,12 +148,12 @@ public class MainActivity extends AppCompatActivity {
             verificarIntentRedirecionamentoMapa(getIntent(), controladorNavegacao);
         }
 
-        // Tratamento prioritário do botão Voltar para fechar o Drawer se estiver aberto
+        // Fecha o Drawer ao pressionar Voltar, caso esteja aberto
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
-                    binding.drawerLayout.closeDrawer(GravityCompat.START);
+                if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) {
+                    binding.drawerLayout.closeDrawer(GravityCompat.END);
                 } else {
                     setEnabled(false);
                     getOnBackPressedDispatcher().onBackPressed();
@@ -173,7 +162,13 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    // Diálogo de confirmação acionado pelo botão Logout do Drawer
+    // Método chamado pelos Fragments (ex: HomeFragment) para abrir o menu lateral
+    public void abrirMenuLateral() {
+        if (binding != null && binding.drawerLayout != null) {
+            binding.drawerLayout.openDrawer(GravityCompat.END);
+        }
+    }
+
     private void exibirDialogoConfirmacaoLogout() {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Encerrar Sessão")
@@ -183,7 +178,6 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    // Executa a saída limpando as rotas da pilha
     private void realizarLogout() {
         Intent intent = new Intent(this, LoginActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

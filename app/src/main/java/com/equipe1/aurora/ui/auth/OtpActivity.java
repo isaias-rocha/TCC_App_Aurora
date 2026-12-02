@@ -27,7 +27,7 @@ public class OtpActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_otp);
+        setContentView(R.layout.activity_codigo_otp);
 
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
 

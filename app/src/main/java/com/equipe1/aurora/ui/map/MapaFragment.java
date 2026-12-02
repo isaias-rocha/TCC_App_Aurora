@@ -135,7 +135,6 @@ public class MapaFragment extends Fragment {
 
         setupMapClickListener();
         setupSearchListener();
-        setupTransportModeListeners();
         setupButtonListeners();
 
         processarBuscaRecebida();
@@ -166,7 +165,7 @@ public class MapaFragment extends Fragment {
 
     private void inicializarViews(View root) {
         map = root.findViewById(R.id.map);
-        etSearch = root.findViewById(R.id.etSearch);
+        etSearch = root.findViewById(R.id.et_pesquisa);
         tvNomeDoLocal = root.findViewById(R.id.tv_nomeDoLocal);
         tvLocalizacaoEstado = root.findViewById(R.id.tv_localizacaoEstado);
         tvCoordenadas = root.findViewById(R.id.tv_coordenadas);
@@ -174,16 +173,13 @@ public class MapaFragment extends Fragment {
         layoutEtapasExpandido = root.findViewById(R.id.layoutEtapasExpandido);
 
         btnNavigate = root.findViewById(R.id.btnNavigate);
-        btnMyLocation = root.findViewById(R.id.btnMyLocation);
+        btnMyLocation = root.findViewById(R.id.btnMinhaLocalizacao);
 
-        btnToggleRiscos = root.findViewById(R.id.btnToggleRiscos);
+        btnToggleRiscos = root.findViewById(R.id.btnAlternarRiscos);
         if (btnToggleRiscos != null) {
             btnToggleRiscos.setOnClickListener(v -> alternarVisualizacaoRiscos());
         }
 
-        btnModeCar = root.findViewById(R.id.btnModeCar);
-        btnModeWalk = root.findViewById(R.id.btnModeWalk);
-        btnModeBike = root.findViewById(R.id.btnModeBike);
     }
 
     private void setupButtonListeners() {
@@ -196,29 +192,6 @@ public class MapaFragment extends Fragment {
         }
     }
 
-    private void setupTransportModeListeners() {
-        View.OnClickListener listener = v -> {
-            int id = v.getId();
-            if (id == R.id.btnModeCar) {
-                currentTransportProfile = "driving";
-                atualizarBotoesTransporte(btnModeCar, btnModeWalk, btnModeBike);
-            } else if (id == R.id.btnModeWalk) {
-                currentTransportProfile = "walking";
-                atualizarBotoesTransporte(btnModeWalk, btnModeCar, btnModeBike);
-            } else if (id == R.id.btnModeBike) {
-                currentTransportProfile = "bike";
-                atualizarBotoesTransporte(btnModeBike, btnModeCar, btnModeWalk);
-            }
-
-            if (selectedMarker != null) {
-                executarCalculoDeRota();
-            }
-        };
-
-        if (btnModeCar != null) btnModeCar.setOnClickListener(listener);
-        if (btnModeWalk != null) btnModeWalk.setOnClickListener(listener);
-        if (btnModeBike != null) btnModeBike.setOnClickListener(listener);
-    }
 
     // =========================================================================
     // 4. PERMISSÕES E GEOLOCALIZAÇÃO

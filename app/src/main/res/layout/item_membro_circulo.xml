@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Aurora.SwitchCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="14dp">
+
+        <!-- // Avatar Circular com Iniciais -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardAvatarMembro"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            app:cardBackgroundColor="?attr/colorPrimary"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="0dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:strokeWidth="0dp">
+
+            <TextView
+                android:id="@+id/tvIniciaisMembro"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
+                android:textColor="?attr/colorOnPrimary"
+                tools:text="MS" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- // Nome do Membro -->
+        <TextView
+            android:id="@+id/tvNomeMembro"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
+            android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
+            android:textColor="?android:attr/textColorPrimary"
+            app:layout_constraintEnd_toStartOf="@id/btnRemoverMembro"
+            app:layout_constraintStart_toEndOf="@id/cardAvatarMembro"
+            app:layout_constraintTop_toTopOf="@id/cardAvatarMembro"
+            tools:text="Usuário" />
+
+        <!-- // Papel / Status do Membro -->
+        <TextView
+            android:id="@+id/tvPapelMembro"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
+            android:textAppearance="@style/TextAppearance.Aurora.Body"
+            android:textColor="?android:attr/textColorSecondary"
+            app:layout_constraintBottom_toBottomOf="@id/cardAvatarMembro"
+            app:layout_constraintEnd_toStartOf="@id/btnRemoverMembro"
+            app:layout_constraintStart_toEndOf="@id/cardAvatarMembro"
+            app:layout_constraintTop_toBottomOf="@id/tvNomeMembro"
+            tools:text="Administrador" />
+
+        <!-- // Botão de Remover / Opções -->
+        <ImageButton
+            android:id="@+id/btnRemoverMembro"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Opções do membro"
+            android:src="@drawable/ic_lixeira"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="?android:attr/textColorSecondary" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</com.google.android.material.card.MaterialCardView>

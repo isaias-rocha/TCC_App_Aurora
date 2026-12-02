@@ -2,7 +2,10 @@ package com.equipe1.aurora.domain.model;
 
 import com.google.gson.annotations.SerializedName;
 
+import java.util.List;
+
 public class Circulo {
+    public List<Membro> membros;
     @SerializedName("idCirculo")
     private Long idCirculo;
 
@@ -10,7 +13,7 @@ public class Circulo {
     private String codigoConvite;
 
     @SerializedName("nome")
-    private String nome;
+    public String nome;
 
     public Long getIdCirculo() { return idCirculo; }
     public String getCodigoConvite() { return codigoConvite; }

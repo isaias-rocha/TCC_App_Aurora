@@ -1,5 +1,6 @@
 package com.equipe1.aurora.domain.model;
 
+import com.equipe1.aurora.infra.dto.UsuarioDto;
 import com.google.gson.annotations.SerializedName;
 
 public class AlertaSos {

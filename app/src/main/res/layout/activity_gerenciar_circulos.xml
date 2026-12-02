@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/windowBackground"
+    android:padding="24dp">
+
+    <!-- // ===================================================================== -->
+    <!-- // BLOCO 1: CABEÇALHO (BOTÃO VOLTAR E TÍTULOS)                             -->
+    <!-- // ===================================================================== -->
+    <RelativeLayout
+        android:id="@+id/header_circulos"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- // Botão Voltar -->
+        <ImageButton
+            android:id="@+id/btn_voltar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentTop="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/common_voltar_tela_anterior"
+            android:focusable="true"
+            android:src="@drawable/ic_voltar"
+            app:tint="?attr/colorOnSurface" />
+
+        <!-- // Títulos da Tela -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/btn_voltar"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TextAppearance.Aurora.Title"
+                android:id="@+id/tv_titulo_cadastro"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tv_titulo_gerenciar_circulos"
+                android:textAppearance="@style/TextAppearance.Aurora.Title"
+                android:textColor="?attr/colorPrimary" />
+
+            <TextView
+                style="@style/TextAppearance.Aurora.Subtitle"
+                android:id="@+id/tv_subtitulo_gerenciar_circulos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/tv_subtitulo_gerenciar_circulos"
+                android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+    </RelativeLayout>
+
+    <!-- // ===================================================================== -->
+    <!-- // BLOCO 2: LISTA DE CÍRCULOS DO USUÁRIO                                   -->
+    <!-- // ===================================================================== -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvCirculos"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="16dp"
+        android:clipToPadding="false"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        app:layout_constraintBottom_toTopOf="@id/btnNovoCirculo"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/header_circulos"
+        tools:itemCount="1"
+        tools:listitem="@layout/item_circulo_teste2" />
+
+    <!-- // ===================================================================== -->
+    <!-- // BLOCO 3: BOTÃO PRINCIPAL FIXO NO RODAPÉ                                 -->
+    <!-- // ===================================================================== -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnNovoCirculo"
+        style="@style/Widget.Aurora.Button"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:text="Criar Novo Círculo"
+        app:icon="@drawable/ic_circulo_adicionar"
+        app:iconGravity="textStart"
+        app:iconTint="?attr/colorOnPrimary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

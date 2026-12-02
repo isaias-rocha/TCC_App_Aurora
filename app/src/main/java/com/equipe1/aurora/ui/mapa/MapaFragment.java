@@ -119,6 +119,7 @@ public class MapaFragment extends Fragment {
     // Adaptador e coleção para lista de círculos e contatos
     private MembroAdapter adaptadorMembros;
     private final List<Circulo> listaCirculos = new ArrayList<>();
+    private List<GeoPoint> pontosGeoo;
 
     // Estado do filtro ativo
     private enum TipoFiltro { NENHUM, ROTAS, CIRCULOS }
@@ -878,11 +879,11 @@ public class MapaFragment extends Fragment {
         if (listaBairros == null || !Boolean.TRUE.equals(viewModel.getExibirAreasRisco().getValue())) return;
 
         for (BairroPoligono bairro : listaBairros) {
-            List<GeoPoint> pontosGeo = bairro.getCoordenadasVertices();
+            String pontosGeo = bairro.getCoordenadasVertices();
             if (pontosGeo == null || pontosGeo.isEmpty()) continue;
 
             Polygon poligono = new Polygon(mapa);
-            poligono.setPoints(pontosGeo);
+            poligono.setPoints(pontosGeoo);
             poligono.setTitle("Bairro: " + bairro.getNomeBairro() + " (Risco: " + bairro.getNivelRisco() + ")");
 
             String nivelRisco = bairro.getNivelRisco() != null ? bairro.getNivelRisco().toUpperCase() : "MEDIO";

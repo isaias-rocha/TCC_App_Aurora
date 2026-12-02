@@ -38,7 +38,7 @@ import retrofit2.Response;
 
 public class MapaActivity extends AppCompatActivity {
     private MapView map = null;
-    private FloatingActionButton btnToggleRiscos;
+    private FloatingActionButton btnAlternarRiscos;
     private boolean exibirAreasRisco = true;
 
     private final List<Overlay> camadasRiscosList = new ArrayList<>();
@@ -62,10 +62,10 @@ public class MapaActivity extends AppCompatActivity {
         });
 
         map = findViewById(R.id.map);
-        btnToggleRiscos = findViewById(R.id.btnToggleRiscos);
+        btnAlternarRiscos = findViewById(R.id.btnAlternarRiscos);
 
-        if (btnToggleRiscos != null) {
-            btnToggleRiscos.setOnClickListener(v -> alternarVisualizacaoRiscos());
+        if (btnAlternarRiscos != null) {
+            btnAlternarRiscos.setOnClickListener(v -> alternarVisualizacaoRiscos());
         }
 
         if (map != null) {
@@ -211,15 +211,15 @@ public class MapaActivity extends AppCompatActivity {
         if (exibirAreasRisco) {
             carregarDadosDoMapa();
             Toast.makeText(this, "Áreas de Risco Ativadas", Toast.LENGTH_SHORT).show();
-            if (btnToggleRiscos != null) {
-                btnToggleRiscos.setBackgroundTintList(ContextCompat.getColorStateList(this, android.R.color.holo_red_dark));
+            if (btnAlternarRiscos != null) {
+                btnAlternarRiscos.setBackgroundTintList(ContextCompat.getColorStateList(this, android.R.color.holo_red_dark));
             }
         } else {
             removerCamadasDeRiscoDoMapa();
             map.invalidate();
             Toast.makeText(this, "Áreas de Risco Ocultadas", Toast.LENGTH_SHORT).show();
-            if (btnToggleRiscos != null) {
-                btnToggleRiscos.setBackgroundTintList(ContextCompat.getColorStateList(this, android.R.color.darker_gray));
+            if (btnAlternarRiscos != null) {
+                btnAlternarRiscos.setBackgroundTintList(ContextCompat.getColorStateList(this, android.R.color.darker_gray));
             }
         }
     }

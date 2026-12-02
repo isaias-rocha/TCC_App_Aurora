@@ -1,5 +1,6 @@
 package com.equipe1.aurora.rede.api;
 
+import com.equipe1.aurora.infra.network.GeoPointListDeserializer;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;

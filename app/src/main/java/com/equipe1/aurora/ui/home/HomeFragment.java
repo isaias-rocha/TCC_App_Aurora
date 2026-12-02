@@ -17,7 +17,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 import androidx.preference.PreferenceManager;
-
+import com.equipe1.aurora.ui.main.MainActivity;
 import com.equipe1.aurora.R;
 import com.equipe1.aurora.databinding.FragmentHomeBinding;
 import com.equipe1.aurora.ui.auth.LoginActivity;
@@ -119,26 +119,28 @@ public class HomeFragment extends Fragment {
             return false;
         });
 
-        // D. Botões do menu rápido
-        binding.btnRotasSalvas.setOnClickListener(v -> {
-            anunciarTalkBack("Abrindo Rotas Salvas");
-            Toast.makeText(getContext(), "Abrindo Rotas Salvas...", Toast.LENGTH_SHORT).show();
+        // Menu lateral:
+        binding.btnMenu.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).abrirMenuLateral();
+            }
         });
 
+        // D. Botões do menu rápido
         binding.btnSecaoCirculos.setOnClickListener(v -> {
-            anunciarTalkBack("Abrindo Círculos de Segurança");
-            Toast.makeText(getContext(), "Abrindo Círculos...", Toast.LENGTH_SHORT).show();
+            anunciarTalkBack("Abrindo Círculos");
+            Toast.makeText(getContext(), "Abrindo Círculos", Toast.LENGTH_SHORT).show();
         });
 
         binding.btnHistorico.setOnClickListener(v -> {
-            anunciarTalkBack("Abrindo Histórico de Alertas");
+            anunciarTalkBack("Abrindo Histórico");
             Toast.makeText(getContext(), "Abrindo Histórico", Toast.LENGTH_SHORT).show();
         });
 
         // E. Gerenciamento e adição de Círculos
         binding.tvGerenciarCirculos.setOnClickListener(v -> {
             anunciarTalkBack("Abrindo gerenciamento de círculos");
-            Toast.makeText(getContext(), "Gerenciando círculos", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Gerenciando Círculos", Toast.LENGTH_SHORT).show();
         });
 
         binding.cardAddCirculo.setOnClickListener(v -> {

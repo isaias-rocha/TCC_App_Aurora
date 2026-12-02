@@ -3,10 +3,11 @@ package com.equipe1.aurora.rede.api;
 import com.equipe1.aurora.domain.model.AlertaSos;
 import com.equipe1.aurora.domain.model.BairroPoligono;
 import com.equipe1.aurora.domain.model.Circulo;
+import com.equipe1.aurora.domain.model.Contato;
 import com.equipe1.aurora.domain.model.MembroMapaDTO;
 import com.equipe1.aurora.domain.model.OcorrenciaCrime;
-import com.equipe1.aurora.domain.model.UsuarioDto;
-import com.equipe1.aurora.ui.contacts.Contato;
+import com.equipe1.aurora.infra.dto.UsuarioDto;
+import com.equipe1.aurora.ui.contatos.ContatoAdapter;
 import com.equipe1.aurora.domain.model.AreaRisco;
 
 import java.util.List;

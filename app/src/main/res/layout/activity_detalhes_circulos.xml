@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/windowBackground">
+
+    <!-- // Barra Superior com Título Dinâmico -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbarDetalhesCirculo"
+        android:layout_width="0dp"
+        android:layout_height="?attr/actionBarSize"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:navigationIcon="@drawable/ic_voltar"
+        app:navigationIconTint="?attr/colorOnBackground"
+        app:titleCentered="true"
+        app:titleTextAppearance="@style/TextAppearance.Aurora.Title"
+        app:titleTextColor="?attr/colorPrimary"
+        tools:title="Família" />
+
+    <!-- // Card de Código de Convite -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardCodigoConvite"
+        style="@style/Widget.Aurora.SwitchCard"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="16dp"
+        app:cardBackgroundColor="@color/contatocard"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbarDetalhesCirculo">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Código de Convite"
+                android:textAppearance="@style/TextAppearance.Aurora.Body"
+                android:textColor="?android:attr/textColorSecondary" />
+
+            <!-- // Código Gerado -->
+            <TextView
+                android:id="@+id/tvCodigoConvite"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="8dp"
+                android:letterSpacing="0.15"
+                android:textAppearance="@style/TextAppearance.Aurora.Title"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="28sp"
+                tools:text="Teste123" />
+
+            <!-- // Ações: Copiar e Compartilhar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCopiarCodigo"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:text="Copiar"
+                    app:cornerRadius="12dp"
+                    android:textSize="8dp"
+                    app:icon="@drawable/ic_copiar"
+                    app:iconGravity="textStart"
+                    app:strokeColor="?attr/colorPrimary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCompartilharCodigo"
+                    style="@style/Widget.Aurora.Button"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="Compartilhar"
+                    android:textSize="8sp"
+                    app:icon="@drawable/ic_compartilhar"
+                    app:iconGravity="textStart"
+                    app:iconTint="?attr/colorOnPrimary" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- // Título da Lista de Membros -->
+    <TextView
+        android:id="@+id/tvTituloMembros"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="24dp"
+        android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
+        android:textColor="?android:attr/textColorPrimary"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/cardCodigoConvite"
+        tools:text="Membros (4)" />
+
+    <!-- // Lista de Membros do Círculo -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvMembrosCirculo"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="16dp"
+        android:clipToPadding="false"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        app:layout_constraintBottom_toTopOf="@id/btnSairCirculo"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvTituloMembros"
+        tools:itemCount="4"
+        tools:listitem="@layout/item_membro_circulo" />
+
+    <!-- // Botão Destrutivo: Sair / Excluir Círculo -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSairCirculo"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="24dp"
+        android:fontFamily="@font/poppins_semibold"
+        android:text="Sair do Círculo"
+        android:textAllCaps="false"
+        android:textColor="@color/vermelho_alerta"
+        android:textSize="16sp"
+        app:cornerRadius="12dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:strokeColor="@color/vermelho_alerta"
+        app:strokeWidth="1.5dp" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

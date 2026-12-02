@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/windowBackground">
+
+    <!-- // Barra Superior -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbarCriarCirculo"
+        android:layout_width="0dp"
+        android:layout_height="?attr/actionBarSize"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:navigationIcon="@drawable/ic_voltar"
+        app:navigationIconTint="?attr/colorOnBackground"
+        app:title="Novo Círculo"
+        app:titleCentered="true"
+        app:titleTextAppearance="@style/TextAppearance.Aurora.Title"
+        app:titleTextColor="?attr/colorPrimary" />
+
+    <!-- // Conteúdo Rolável do Formulário -->
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/btnSalvarCirculo"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbarCriarCirculo">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <!-- // Campo: Nome do Círculo -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Nome do Círculo"
+                android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
+                android:textColor="?android:attr/textColorPrimary" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilNomeCirculo"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp"
+                app:boxStrokeColor="?attr/colorOutline">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etNomeCirculo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Exemplo: Família, Trabalho..."
+                    android:inputType="textCapSentences"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Aurora.Body" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- // Campo: Descrição (Opcional) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Descrição (opcional)"
+                android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
+                android:textColor="?android:attr/textColorPrimary" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilDescricaoCirculo"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp"
+                app:boxStrokeColor="?attr/colorOutline">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etDescricaoCirculo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top"
+                    android:hint="Para que serve este círculo?"
+                    android:inputType="textCapSentences|textMultiLine"
+                    android:minLines="3"
+                    android:textAppearance="@style/TextAppearance.Aurora.Body" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- // Card com Switch de Círculo Principal -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Aurora.SwitchCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Compartilhar localização"
+                            android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
+                            android:textColor="?android:attr/textColorPrimary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Enviar sua localização para os membros do círculo"
+                            android:textAppearance="@style/TextAppearance.Aurora.Body"
+                            android:textColor="?android:attr/textColorSecondary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchCirculoPrincipal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- // Botão Salvar no Rodapé -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSalvarCirculo"
+        style="@style/Widget.Aurora.Button"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="24dp"
+        android:text="Criar Círculo"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

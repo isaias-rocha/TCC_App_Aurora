@@ -178,15 +178,15 @@
             app:layout_constraintWidth_max="320dp"
             app:strokeColor="?attr/colorOutline" />
 
-        <!-- BOTÃO LOGAR -->
+
+        <!-- BOTÃO TESTE -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_teste"
             style="@style/Widget.Aurora.Button"
             android:layout_width="0dp"
             android:layout_height="56dp"
             android:layout_marginTop="36dp"
-            android:contentDescription="@string/login_desc_btn_entrar"
-            android:text="Entrar direto para teste"
+            android:text="Entrar para teste"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/btn_logar_google"

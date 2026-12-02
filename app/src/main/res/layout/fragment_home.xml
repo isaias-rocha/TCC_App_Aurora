@@ -102,6 +102,17 @@
                 android:src="@drawable/ic_notificacao"
                 app:tint="?attr/colorOnSurface" />
 
+            <!-- Ícone de Notificação -->
+            <ImageButton
+                android:id="@+id/btn_menu"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/home_desc_notificacao"
+                android:padding="12dp"
+                android:src="@drawable/ic_menu"
+                app:tint="?attr/colorOnSurface" />
+
         </LinearLayout>
 
         <!-- BARRA DE PESQUISA -->
@@ -216,57 +227,6 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <!-- Card: Rotas Salvas -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btn_rotas_salvas"
-                    android:layout_width="140dp"
-                    android:layout_height="110dp"
-                    android:layout_marginEnd="12dp"
-                    android:clickable="true"
-                    android:contentDescription="@string/home_desc_btn_rotas_salvas"
-                    android:focusable="true"
-                    app:cardBackgroundColor="?attr/colorSurface"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorPrimary"
-                    app:strokeWidth="1.5dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:importantForAccessibility="no"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <ImageView
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_mensagem"
-                            app:tint="?attr/colorPrimary" />
-
-                        <TextView
-                            style="@style/TextAppearance.Aurora.Subtitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:importantForAccessibility="no"
-                            android:text="@string/home_rotas_salvas"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            style="@style/TextAppearance.Aurora.Body"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:importantForAccessibility="no"
-                            android:text="@string/home_subtitulo_rotas_salvas"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
 
                 <!-- Card: Histórico -->
                 <com.google.android.material.card.MaterialCardView

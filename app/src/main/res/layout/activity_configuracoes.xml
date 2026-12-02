@@ -192,7 +192,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:padding="12dp"
-                android:text="Sair da conta"
+                android:text="Excluir conta"
                 android:textColor="@color/vermelho_alerta" />
         </LinearLayout>
     </LinearLayout>

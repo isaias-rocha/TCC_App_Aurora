@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardCirculo"
+    style="@style/Widget.Aurora.SwitchCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:clickable="true"
+    android:focusable="true">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp">
+
+        <!-- // Nome do Círculo -->
+        <TextView
+            android:id="@+id/tvNomeCirculo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:textAppearance="@style/TextAppearance.Aurora.Subtitle"
+            android:textColor="?android:attr/textColorPrimary"
+            app:layout_constraintEnd_toStartOf="@id/tvQtdMembros"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Família" />
+
+        <!-- // Contador de Membros -->
+        <TextView
+            android:id="@+id/tvQtdMembros"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:textAppearance="@style/TextAppearance.Aurora.Body"
+            android:textColor="?attr/colorPrimary"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toBottomOf="@id/tvNomeCirculo"
+            app:layout_constraintEnd_toStartOf="@id/ivSetaCirculo"
+            app:layout_constraintTop_toTopOf="@id/tvNomeCirculo"
+            tools:text="10 Membros" />
+
+        <!-- // Descrição do Círculo -->
+        <TextView
+            android:id="@+id/tvDescricaoCirculo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="8dp"
+            android:textAppearance="@style/TextAppearance.Aurora.Body"
+            android:textColor="?android:attr/textColorSecondary"
+            app:layout_constraintEnd_toStartOf="@id/ivSetaCirculo"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvNomeCirculo"
+            tools:text="Círculo principal de emergência" />
+
+        <!-- // Ícone de Navegação à Direita -->
+        <ImageView
+            android:id="@+id/ivSetaCirculo"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="Abrir círculo"
+            android:src="@drawable/icone_seta_baixo"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="?android:attr/textColorSecondary" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</com.google.android.material.card.MaterialCardView>

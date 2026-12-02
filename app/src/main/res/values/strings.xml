@@ -238,4 +238,233 @@
     <string name="mapa_desc_btn_toggle_riscos">Mostrar ou Ocultar as àreas de riscos</string>
     <string name="historico_titulo">Histórico</string>
     <string name="historico_subtitulo">Registros de suas rotas e alertas</string>
+
+    <string name="tv_titulo_gerenciar_circulos">Gerenciar Círculos</string>
+    <string name="tv_subtitulo_gerenciar_circulos">Escolha seus círculos ou conecte-se,\ne visualize seus círculos</string>
+    <string name="menu_perfil">Perfil</string>
+
+    <!-- res/values/strings.xml (adicionar às strings existentes) -->
+    <string name="perfil_contato_titulo">Perfil</string>
+    <string name="perfil_contato_nome_padrao">Usuário</string>
+    <string name="perfil_contato_badge_emergencia">Emergência</string>
+    <string name="perfil_contato_ativado_emergencia">Ativado emergência</string>
+    <string name="perfil_contato_conversar">Conversar</string>
+    <string name="perfil_contato_excluir">Excluir contato</string>
+
+    <string name="cd_voltar">Voltar</string>
+    <string name="cd_mais_opcoes">Mais opções</string>
+    <string name="cd_foto_contato">Foto de perfil do contato</string>
+    <string name="cd_conversar_contato">Conversar com o contato</string>
+    <string name="cd_excluir_contato">Excluir contato</string>
+
+    <!-- Tela Meus Círculos -->
+    <string name="meus_circulos_titulo">Meus Círculos</string>
+    <string name="meus_circulos_subtitulo">Escolha seu círculo ou conecte-se e visualize os seus círculos.</string>
+    <string name="meus_circulos_entrar_titulo">Entrar em um círculo</string>
+    <string name="meus_circulos_entrar_desc">Recebeu um convite? Use o código compartilhado com você</string>
+    <string name="meus_circulos_hint_codigo">1234568</string>
+    <string name="meus_circulos_btn_entrar">Entrar</string>
+
+    <string name="meus_circulos_label_admin">Administrador:</string>
+    <string name="meus_circulos_item_nome_exemplo">Escola</string>
+    <string name="meus_circulos_admin_exemplo">Usuário</string>
+
+    <string name="cd_criar_circulo">Criar novo círculo</string>
+
+
+    <!-- =================================================================== -->
+    <!-- TELA DE ACESSIBILIDADE (NOVAS STRINGS)                              -->
+    <!-- =================================================================== -->
+    <string name="acessibilidade_tema_aplicativo">Tema do Aplicativo</string>
+    <string name="acessibilidade_tema_aplicativo_desc">Escolha entre o modo claro ou escuro.</string>
+    <string name="acessibilidade_desc_modo_claro">Selecionar Modo Claro</string>
+    <string name="acessibilidade_modo_claro">Modo Claro</string>
+    <string name="acessibilidade_desc_modo_escuro">Selecionar Modo Escuro</string>
+    <string name="acessibilidade_modo_escuro">Modo Escuro</string>
+
+    <string name="acessibilidade_cor_principal">Cor Principal</string>
+    <string name="acessibilidade_cor_principal_desc">Personalize a cor do aplicativo.</string>
+    <string name="acessibilidade_desc_btn_cor">Selecionar cor principal</string>
+    <string name="acessibilidade_cor_azul">Azul</string>
+    <string name="acessibilidade_desc_cor_azul">Selecionar cor Azul</string>
+    <string name="acessibilidade_desc_cor_verde">Selecionar cor Verde</string>
+    <string name="acessibilidade_desc_cor_amarelo">Selecionar cor Amarelo</string>
+    <string name="acessibilidade_desc_cor_vermelho">Selecionar cor Vermelho</string>
+
+    <string name="acessibilidade_daltonismo">Modo Daltonismo</string>
+    <string name="acessibilidade_daltonismo_desc">Adapte a visualização das cores.</string>
+    <string name="acessibilidade_desc_daltonismo_row">Modo Daltonismo. Adapte a visualização das cores.</string>
+    <string name="acessibilidade_desc_switch_daltonismo">Alternar Modo Daltonismo</string>
+    <string name="acessibilidade_tipo_adaptacao">Tipo de adaptação:</string>
+    <string name="acessibilidade_btn_selecione">Selecione</string>
+    <string name="acessibilidade_desc_tipo_daltonismo">Selecionar tipo de adaptação para daltonismo</string>
+    <string name="acessibilidade_valor_fonte_padrao">16sp</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE CADASTRO - ENDEREÇO                                         -->
+    <!-- =================================================================== -->
+    <string name="cadastro_endereco_titulo">Endereço</string>
+    <string name="cadastro_endereco_subtitulo">Digite seu CEP para preencher seu endereço automaticamente.</string>
+    <string name="cadastro_desc_expandir_endereco">Recolher ou expandir endereço</string>
+    <string name="cadastro_label_cep">CEP *</string>
+    <string name="cadastro_hint_cep">Digite seu CEP</string>
+    <string name="cadastro_desc_consultar_cep">Consultar CEP</string>
+    <string name="cadastro_label_logradouro">Endereço (logradouro)</string>
+    <string name="cadastro_hint_logradouro">Rua Exemplo</string>
+    <string name="cadastro_label_bairro">Bairro</string>
+    <string name="cadastro_hint_bairro">Centro</string>
+    <string name="cadastro_label_cidade">Cidade</string>
+    <string name="cadastro_hint_cidade">São Paulo</string>
+    <string name="cadastro_label_estado">Estado</string>
+    <string name="cadastro_hint_estado">UF</string>
+    <string name="cadastro_label_numero">Número</string>
+    <string name="cadastro_hint_numero">Exemplo: 123</string>
+    <string name="cadastro_label_complemento">Complemento (opcional)</string>
+    <string name="cadastro_hint_complemento">Exemplo: Apto 101, Bloco B</string>
+    <string name="cadastro_label_apelido">Apelido (opcional)</string>
+    <string name="cadastro_hint_apelido">Exemplo: Casa, Trabalho</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE CONFIGURAÇÕES (NOVAS STRINGS)                               -->
+    <!-- =================================================================== -->
+    <string name="config_excluir_conta">Excluir conta</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE CRIAR CÍRCULO (ACTIVITY_CRIAR_CIRCULO)                      -->
+    <!-- =================================================================== -->
+    <string name="criar_circulo_titulo">Novo Círculo</string>
+    <string name="criar_circulo_label_nome">Nome do Círculo</string>
+    <string name="criar_circulo_hint_nome">Exemplo: Família, Trabalho…</string>
+    <string name="criar_circulo_label_descricao">Descrição (opcional)</string>
+    <string name="criar_circulo_hint_descricao">Para que serve este círculo\?</string>
+    <string name="criar_circulo_compartilhar_localizacao">Compartilhar localização</string>
+    <string name="criar_circulo_compartilhar_localizacao_desc">Enviar sua localização para os membros do círculo</string>
+    <string name="criar_circulo_btn_salvar">Criar Círculo</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE DETALHES DO CÍRCULO (ACTIVITY_DETALHES_CIRCULOS)            -->
+    <!-- =================================================================== -->
+    <string name="detalhes_circulo_titulo_padrao">Família</string>
+    <string name="detalhes_circulo_codigo_convite">Código de Convite</string>
+    <string name="detalhes_circulo_codigo_exemplo">Teste123</string>
+    <string name="detalhes_circulo_btn_copiar">Copiar</string>
+    <string name="detalhes_circulo_btn_compartilhar">Compartilhar</string>
+    <string name="detalhes_circulo_membros_exemplo">Membros (4)</string>
+    <string name="detalhes_circulo_btn_sair">Sair do Círculo</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE GERENCIAR CÍRCULOS (ACTIVITY_GERENCIAR_CIRCULOS)            -->
+    <!-- =================================================================== -->
+    <string name="gerenciar_circulos_btn_novo">Criar Novo Círculo</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE HISTÓRICO (ACTIVITY_HISTORICO)                              -->
+    <!-- =================================================================== -->
+    <string name="historico_btn_compartilhar">Compartilhar</string>
+    <string name="historico_filtro_todos">Todos</string>
+    <string name="historico_filtro_sos">Alertas SOS</string>
+    <string name="historico_filtro_ocorrencias">Ocorrências</string>
+    <string name="historico_filtro_rotas">Rotas</string>
+    <string name="historico_btn_limpar_filtro">Limpar filtros</string>
+    <string name="historico_periodo_todos">Qualquer data</string>
+    <string name="historico_periodo_hoje">Hoje</string>
+    <string name="historico_periodo_ontem">Ontem</string>
+    <string name="historico_periodo_semana">Últimos 7 dias</string>
+    <string name="historico_lista_vazia">Nenhum registro encontrado no histórico.</string>
+
+
+    <!-- =================================================================== -->
+    <!-- TELA DE INFORMAÇÕES PESSOAIS (ACTIVITY_INFO_PESSOAIS)               -->
+    <!-- =================================================================== -->
+    <string name="info_pessoais_titulo">Informações pessoais</string>
+    <string name="info_pessoais_subtitulo">Mantenha seus dados atualizados.</string>
+    <string name="info_pessoais_desc_foto_perfil">Sua foto de perfil atual</string>
+    <string name="info_pessoais_desc_alterar_foto">Botão para alterar a foto de capa</string>
+    <string name="info_pessoais_hint_nome">Nome Completo</string>
+    <string name="info_pessoais_hint_email">E-mail</string>
+    <string name="info_pessoais_hint_telefone">Telefone</string>
+    <string name="info_pessoais_hint_senha">Senha</string>
+    <string name="info_pessoais_hint_confirmar_senha">Confirmar senha</string>
+    <string name="info_pessoais_btn_salvar">Salvar alterações</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE LOGIN (NOVAS STRINGS)                                       -->
+    <!-- =================================================================== -->
+    <string name="login_btn_teste">Entrar para teste</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE PLANOS DE ASSINATURA (ACTIVITY_PLANOS)                      -->
+    <!-- =================================================================== -->
+    <string name="planos_titulo">Planos do Aurora</string>
+    <string name="planos_free_titulo">Plano Free</string>
+    <string name="planos_free_beneficios">• Alertas de SOS básicos\n• Compartilhamento em tempo real\n• Até 3 contatos de confiança</string>
+    <string name="planos_free_atual">Seu plano atual</string>
+    <string name="planos_premium_titulo">Plano Premium</string>
+    <string name="planos_premium_preco">R$ 9,90 / mês</string>
+    <string name="planos_premium_beneficios">• Tudo do plano Free\n• Adição de um dispositivo embarcado\n• Contatos ilimitados</string>
+    <string name="planos_btn_assinar_premium">Assinar Premium</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE SOLICITAÇÃO DE AMIZADE (ACTIVITY_SOLICITACAO_AMIZADE)      -->
+    <!-- =================================================================== -->
+    <string name="solicitacao_amizade_titulo">Solicitação de amizade</string>
+    <string name="solicitacao_amizade_subtitulo">Digite o e-mail ou número de telefone \ndo usuário para enviar um convite.</string>
+    <string name="solicitacao_amizade_hint_email">Digite o E-mail</string>
+    <string name="solicitacao_amizade_hint_telefone">Digite o número do telefone</string>
+    <string name="solicitacao_amizade_desc_foto_usuario">Foto de perfil do usuário encontrado</string>
+    <string name="solicitacao_amizade_nome_usuario_padrao">Nome do Usuário</string>
+    <string name="solicitacao_amizade_btn_enviar">Enviar solicitação</string>
+
+    <!-- =================================================================== -->
+    <!-- DIÁLOGOS (ADICIONAR CONTATO E SELETOR DE EMERGÊNCIA)                -->
+    <!-- =================================================================== -->
+    <string name="dialog_adicionar_contato_titulo">Adicionar Contato</string>
+    <string name="dialog_adicionar_contato_hint_telefone">Digite o número do telefone</string>
+    <string name="dialog_adicionar_contato_btn_enviar">Enviar solicitação</string>
+
+    <string name="dialog_emergencia_titulo">Ligar para Emergência</string>
+    <string name="dialog_emergencia_subtitulo">Toque no serviço desejado para ligar imediatamente:</string>
+    <string name="dialog_emergencia_btn_policia">Polícia — 190</string>
+    <string name="dialog_emergencia_btn_samu">SAMU — 192</string>
+    <string name="dialog_emergencia_btn_bombeiros">Bombeiros — 193</string>
+
+    <!-- =================================================================== -->
+    <!-- ITEM DA LISTA DE CONTATOS (FRAGMENT_CONTATOS_ITEM)                  -->
+    <!-- =================================================================== -->
+    <string name="contatos_item_check_sos">SOS</string>
+    <string name="contatos_item_btn_enviar">Enviar</string>
+    <string name="contatos_item_desc_deletar">Deletar</string>
+
+
+    <!-- =================================================================== -->
+    <!-- TELA DE DISPOSITIVOS (FRAGMENT_DISPOSITIVO)                         -->
+    <!-- =================================================================== -->
+    <string name="dispositivo_titulo">Dispositivos</string>
+    <string name="dispositivo_btn_parear">Parear Novo Dispositivo</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE PERFIL (FRAGMENT_PERFIL)                                    -->
+    <!-- =================================================================== -->
+    <string name="perfil_titulo">Perfil</string>
+    <string name="perfil_subtitulo">Gerencie sua conta e acesse seus serviços</string>
+    <string name="perfil_nome_usuario_padrao">Usuario</string>
+    <string name="perfil_status_padrao">status</string>
+    <string name="perfil_menu_info_pessoais">Informações pessoais</string>
+    <string name="perfil_menu_dispositivo_embarcado">Dispositivo Embarcado</string>
+    <string name="perfil_menu_contatos">Contatos</string>
+    <string name="perfil_menu_historico">Histórico</string>
+    <string name="perfil_menu_planos_assinatura">Planos de assinatura</string>
+    <string name="perfil_menu_configuracoes">Configurações</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA DE PERFIL DO CONTATO (NOVAS STRINGS)                           -->
+    <!-- =================================================================== -->
+    <string name="perfil_contato_nome_exemplo">Contato</string>
+
+    <!-- =================================================================== -->
+    <!-- TELA SOS (NOVAS STRINGS / VARIAÇÕES)                                -->
+    <!-- =================================================================== -->
+    <string name="sos_desc_btn_sos_alt">Acionar emergência SOS. Mantenha pressionado para enviar o alerta com sua localização.</string>
+    <string name="sos_descricao_explicativa_alt">Ao acionar o SOS, sua localização será enviada para seus contatos confiáveis</string>
+
 </resources>
