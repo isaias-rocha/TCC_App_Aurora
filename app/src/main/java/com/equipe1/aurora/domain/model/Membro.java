@@ -8,12 +8,17 @@ public class Membro {
     public final String status;
     public final int bateria;
     public final double lat, lon;
+    public boolean isSos;
 
     public Membro(String nome, String status, int bateria, double lat, double lon) {
-        this(0L, nome, null, "MEMBRO", status, bateria, lat, lon);
+        this(0L, nome, null, "MEMBRO", status, bateria, lat, lon, false);
     }
 
     public Membro(Long idUsuario, String nome, String fotoUrl, String funcao, String status, int bateria, double lat, double lon) {
+        this(idUsuario, nome, fotoUrl, funcao, status, bateria, lat, lon, false);
+    }
+
+    public Membro(Long idUsuario, String nome, String fotoUrl, String funcao, String status, int bateria, double lat, double lon, boolean isSos) {
         this.idUsuario = idUsuario;
         this.nome = nome;
         this.fotoUrl = fotoUrl;
@@ -22,6 +27,7 @@ public class Membro {
         this.bateria = bateria;
         this.lat = lat;
         this.lon = lon;
+        this.isSos = isSos;
     }
 
     public String iniciais() {

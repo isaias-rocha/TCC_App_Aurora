@@ -67,18 +67,23 @@ public class ConversaAdapter extends RecyclerView.Adapter<ConversaAdapter.Conver
 
         holder.binding.tvBadgeNaoLidas.setVisibility(View.GONE);
 
-        if (contato.getUrlFoto() != null && !contato.getUrlFoto().trim().isEmpty()) {
-            holder.binding.ivAvatarConversa.setPadding(0, 0, 0, 0);
+        String fotoUrlFinal = (contato.getUrlFoto() != null && !contato.getUrlFoto().trim().isEmpty())
+                ? contato.getUrlFoto()
+                : "";
+
+        if (!fotoUrlFinal.isEmpty()) {
+            holder.binding.ivAvatarConversa.setVisibility(View.VISIBLE);
+            holder.binding.tvAvatarConversa.setVisibility(View.GONE);
             Glide.with(holder.itemView.getContext())
-                    .load(contato.getUrlFoto())
+                    .load(fotoUrlFinal)
                     .placeholder(R.drawable.ic_perfil2)
                     .error(R.drawable.ic_perfil2)
                     .circleCrop()
                     .into(holder.binding.ivAvatarConversa);
         } else {
-            int pad = Math.round(8 * holder.itemView.getResources().getDisplayMetrics().density);
-            holder.binding.ivAvatarConversa.setPadding(pad, pad, pad, pad);
-            holder.binding.ivAvatarConversa.setImageResource(R.drawable.ic_perfil2);
+            holder.binding.ivAvatarConversa.setVisibility(View.GONE);
+            holder.binding.tvAvatarConversa.setVisibility(View.VISIBLE);
+            holder.binding.tvAvatarConversa.setText(extrairIniciais(contato.getNome()));
         }
 
         // Clique no card -> abre ChatActivity
@@ -95,6 +100,14 @@ public class ConversaAdapter extends RecyclerView.Adapter<ConversaAdapter.Conver
     @Override
     public int getItemCount() {
         return itens.size();
+    }
+
+    private static String extrairIniciais(String nome) {
+        if (nome == null || nome.trim().isEmpty()) return "?";
+        String[] partes = nome.trim().split("\\s+");
+        String a = partes[0].substring(0, 1);
+        String b = partes.length > 1 ? partes[partes.length - 1].substring(0, 1) : "";
+        return (a + b).toUpperCase();
     }
 
     static class ConversaViewHolder extends RecyclerView.ViewHolder {

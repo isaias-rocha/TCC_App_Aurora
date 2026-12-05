@@ -62,6 +62,25 @@ public class LoginActivity extends AppCompatActivity {
       //configurarGoogleSignIn();
         configurarObservadores();
         configurarCliques();
+        carregarCredenciaisSalvas();
+    }
+
+    private void carregarCredenciaisSalvas() {
+        preferences = getSharedPreferences("login_credenciais", MODE_PRIVATE);
+        boolean lembrar = preferences.getBoolean("lembrar", false);
+        String emailSalvo = preferences.getString("email", "");
+        String senhaSalva = preferences.getString("senha", "");
+
+        if (lembrar && !emailSalvo.isEmpty() && !senhaSalva.isEmpty()) {
+            etEmail.setText(emailSalvo);
+            etSenha.setText(senhaSalva);
+            checkLembrar.setChecked(true);
+
+            boolean isLogout = getIntent().getBooleanExtra("IS_LOGOUT", false);
+            if (!isLogout) {
+                viewModel.realizarLogin(emailSalvo, senhaSalva, true, preferences);
+            }
+        }
     }
 
     private void configurarObservadores() {

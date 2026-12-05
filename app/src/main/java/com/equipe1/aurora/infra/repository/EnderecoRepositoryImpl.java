@@ -5,7 +5,7 @@ import androidx.annotation.NonNull;
 import com.equipe1.aurora.domain.model.Endereco;
 import com.equipe1.aurora.domain.repository.EnderecoRepository;
 import com.equipe1.aurora.infra.dto.ViaCepResponseDto;
-import com.equipe1.aurora.infra.network.api.ApiClient;
+import com.equipe1.aurora.rede.api.ApiClient;
 
 import retrofit2.Call;
 import retrofit2.Callback;

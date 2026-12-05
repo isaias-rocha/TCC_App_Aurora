@@ -2,10 +2,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
     <group android:checkableBehavior="single">
-        <item
-            android:id="@+id/drawer_perfil"
-            android:icon="@drawable/ic_perfil"
-            android:title="@string/drawer_perfil" />
 
         <item
             android:id="@+id/drawer_dispositivo"

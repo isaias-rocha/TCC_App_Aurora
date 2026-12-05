@@ -45,6 +45,43 @@ public class HistoricoMapper {
     }
 
     /**
+     * Converte um objeto de AlertaSos do Spring Boot MySQL para HistoricoItem (Domínio)
+     */
+    public static HistoricoItem paraDominio(com.equipe1.aurora.domain.model.AlertaSos alerta) {
+        if (alerta == null) return null;
+
+        String origemStr = alerta.getOrigem() != null ? alerta.getOrigem() : "APP";
+        String titulo = "🚨 Alerta SOS (" + origemStr + ")";
+        String descricao = "Origem: " + origemStr + " | Status: " + (alerta.getStatus() != null ? alerta.getStatus() : "ATIVO");
+
+        double lat = alerta.getLatitude() != null ? alerta.getLatitude() : 0.0;
+        double lon = alerta.getLongitude() != null ? alerta.getLongitude() : 0.0;
+
+        return new HistoricoItem(
+                String.valueOf(alerta.getIdAlerta() != null ? alerta.getIdAlerta() : System.currentTimeMillis()),
+                HistoricoItem.TipoHistorico.ALERTA_SOS,
+                titulo,
+                descricao,
+                new Date(),
+                origemStr,
+                lat,
+                lon,
+                true,
+                null
+        );
+    }
+
+    public static List<HistoricoItem> paraListaDominioDosAlertas(List<com.equipe1.aurora.domain.model.AlertaSos> alertas) {
+        List<HistoricoItem> lista = new ArrayList<>();
+        if (alertas != null) {
+            for (com.equipe1.aurora.domain.model.AlertaSos a : alertas) {
+                lista.add(paraDominio(a));
+            }
+        }
+        return lista;
+    }
+
+    /**
      * Converte um DispositivoDto retornado pelo consultar.php para HistoricoItem (Domínio)
      */
     public static HistoricoItem paraDominio(DispositivoDto dto) {

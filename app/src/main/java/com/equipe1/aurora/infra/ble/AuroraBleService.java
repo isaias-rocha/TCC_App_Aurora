@@ -15,10 +15,23 @@ import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
+
+
 import androidx.core.app.NotificationCompat;
 
 import com.equipe1.aurora.R;
+import com.equipe1.aurora.infra.dto.TelemetriaDispositivoDto;
+import com.equipe1.aurora.infra.local.AppDataBase;
+import com.equipe1.aurora.infra.local.entity.AlertaSosEntity;
+import com.equipe1.aurora.rede.api.ApiClient;
 import com.equipe1.aurora.ui.main.MainActivity;
+
+import java.util.concurrent.Executors;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 // =====================================================================
 // AURORA GPS - SERVIÇO BLE E NOTIFICAÇÕES (AuroraBleService.java)
@@ -38,6 +51,10 @@ public class AuroraBleService extends Service implements AuroraBleManager.BleCal
 
     private long ultimoTimestampSos = 0;
     private static final long INTERVALO_MINIMO_SOS_MS = 3000;
+
+    private long ultimoEnvioTelemetriaMs = 0;
+    private static final long INTERVALO_TELEMETRIA_MS = 10000; // Envia GPS normal a cada 10s
+    private String macConectadoAtual = "";
 
     private final IBinder binder = new LocalBinder();
     private AuroraBleManager bleManager;
@@ -118,6 +135,12 @@ public class AuroraBleService extends Service implements AuroraBleManager.BleCal
     @Override
     public void onDadosGpsRecebidos(double lat, double lng, int bateria) {
         if (serviceCallback != null) serviceCallback.onDadosGpsRecebidos(lat, lng, bateria);
+
+        long agora = System.currentTimeMillis();
+        if (agora - ultimoEnvioTelemetriaMs >= INTERVALO_TELEMETRIA_MS) {
+            ultimoEnvioTelemetriaMs = agora;
+            enviarTelemetriaParaServidor(macConectadoAtual, lat, lng, bateria, false);
+        }
     }
 
     @Override
@@ -126,6 +149,7 @@ public class AuroraBleService extends Service implements AuroraBleManager.BleCal
         if (agora - ultimoTimestampSos < INTERVALO_MINIMO_SOS_MS) return;
 
         ultimoTimestampSos = agora;
+        this.macConectadoAtual = macAddress;
 
         // Resgata o nome customizado das SharedPreferences com base no MAC Address
         SharedPreferences prefs = getSharedPreferences(PREFS_DISPOSITIVOS, Context.MODE_PRIVATE);
@@ -133,11 +157,15 @@ public class AuroraBleService extends Service implements AuroraBleManager.BleCal
 
         dispararNotificacaoSosCompleta(nomeSalvo, lat, lng, bateria, velocidade, altitude, horario);
 
+        // Envia imediatamente para o MySQL (e salva no Room se estiver offline)
+        enviarTelemetriaParaServidor(macAddress, lat, lng, bateria, true);
+
         if (serviceCallback != null) serviceCallback.onSosFisicoAcionado(lat, lng);
     }
 
     @Override
     public void onNomeDispositivoLido(String nome, String macAddress) {
+        this.macConectadoAtual = macAddress;
         if (serviceCallback != null) serviceCallback.onNomeDispositivoLido(nome, macAddress);
     }
 
@@ -146,9 +174,59 @@ public class AuroraBleService extends Service implements AuroraBleManager.BleCal
         if (serviceCallback != null) serviceCallback.onDispositivoEncontrado(device);
     }
 
+    private void enviarTelemetriaParaServidor(String mac, double lat, double lng, int bateria, boolean isSos) {
+        SharedPreferences userPrefs = getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
+        long usuarioId = userPrefs.getLong("usuarioId_logado", userPrefs.getLong("usuariosId_logado", userPrefs.getLong("id_usuario", -1L)));
+        if (usuarioId <= 0) return;
+
+        SharedPreferences dispPrefs = getSharedPreferences(PREFS_DISPOSITIVOS, Context.MODE_PRIVATE);
+        String macEfetivo = (mac != null && !mac.isEmpty())
+                ? mac
+                : dispPrefs.getString("ultimo_mac_conectado", "");
+        String nomeDisp = dispPrefs.getString("nome_" + macEfetivo, "Aurora GPS");
+
+        TelemetriaDispositivoDto dto = new TelemetriaDispositivoDto(
+                usuarioId, macEfetivo, nomeDisp, lat, lng, bateria, isSos
+        );
+
+        ApiClient.getApiService().enviarTelemetriaDispositivo(dto).enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                if (response.isSuccessful()) {
+                    Log.d(TAG, (isSos ? "SOS físico" : "Telemetria") + " enviado ao servidor com sucesso.");
+                } else {
+                    Log.e(TAG, "Erro HTTP ao enviar telemetria: " + response.code());
+                    if (isSos) salvarSosOfflineRoom(lat, lng);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable t) {
+                Log.e(TAG, "Sem conexão ao enviar telemetria: " + t.getMessage());
+                if (isSos) salvarSosOfflineRoom(lat, lng);
+            }
+        });
+    }
+
+    private void salvarSosOfflineRoom(double lat, double lng) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            AlertaSosEntity alertaOffline = new AlertaSosEntity(
+                    System.currentTimeMillis(),
+                    lat,
+                    lng,
+                    "DISPOSITIVO",
+                    "ATIVO",
+                    null,
+                    false
+            );
+            AppDataBase.getInstance(getApplicationContext()).alertaSosDao().inserir(alertaOffline);
+        });
+    }
+
     // BLOCO 2: DISPARO DE NOTIFICAÇÃO COM O NOME DO RASTREADOR
     private void dispararNotificacaoSosCompleta(String nomeDispositivo, double lat, double lng, int bateria, double velocidade, double altitude, String horario) {
         Intent notificationIntent = new Intent(this, MainActivity.class);
+        notificationIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         notificationIntent.putExtra("latitude", lat);
         notificationIntent.putExtra("longitude", lng);
         notificationIntent.putExtra("veio_do_sos", true);

@@ -59,8 +59,10 @@ public class HistoricoActivity extends AppCompatActivity {
         configurarFiltros();
         observarViewModel();
 
-        // Dispara o carregamento dos dados do repositório
-        viewModel.carregarHistorico(1L);
+        // Dispara o carregamento dos dados do repositório usando o ID do usuário logado
+        android.content.SharedPreferences prefs = getSharedPreferences("AuroraPrefs", MODE_PRIVATE);
+        long usuarioIdLogado = prefs.getLong("usuarioId_logado", prefs.getLong("usuariosId_logado", prefs.getLong("id_usuario", 1L)));
+        viewModel.carregarHistorico(usuarioIdLogado);
     }
 
     // =========================================================================

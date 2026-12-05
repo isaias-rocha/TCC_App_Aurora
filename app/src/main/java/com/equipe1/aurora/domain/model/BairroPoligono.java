@@ -16,6 +16,14 @@ public class BairroPoligono {
     @SerializedName("coordenadasVertices")
     private String coordenadasVertices;
 
+    public BairroPoligono() {}
+
+    public BairroPoligono(String nomeBairro, String nivelRisco, String coordenadasVertices) {
+        this.nomeBairro = nomeBairro;
+        this.nivelRisco = nivelRisco;
+        this.coordenadasVertices = coordenadasVertices;
+    }
+
     public Long getIdBairro() { return idBairro; }
     public String getNomeBairro() { return nomeBairro; }
     public String getNivelRisco() { return nivelRisco; }
