@@ -82,7 +82,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- CARROSSEL DE FILTROS -->
+        <!-- CARROSSEL DE FILTROS (OCULTO) -->
         <HorizontalScrollView
             android:id="@+id/scrollFiltros"
             android:layout_width="0dp"
@@ -90,6 +90,7 @@
             android:layout_marginTop="12dp"
             android:fillViewport="true"
             android:scrollbars="none"
+            android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/card_pesquisa">
@@ -197,7 +198,6 @@
             android:id="@+id/btnMinhaLocalizacao"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="200dp"
             android:contentDescription="@string/mapa_desc_minha_localizacao"
             app:backgroundTint="?attr/colorSurface"
             app:fabCustomSize="48dp"
@@ -211,7 +211,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:behavior_hideable="false"
-        app:behavior_peekHeight="200dp"
+        app:behavior_peekHeight="90dp"
         app:cardBackgroundColor="?attr/colorSurface"
         app:cardCornerRadius="16dp"
         app:cardElevation="12dp"

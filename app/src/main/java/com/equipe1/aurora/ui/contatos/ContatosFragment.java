@@ -256,34 +256,68 @@ public class ContatosFragment extends Fragment {
                         return;
                     }
 
-                    ApiClient.getApiService()
-                            .enviarSolicitacaoContato(usuarioIdLogado, identificador)
-                            .enqueue(new Callback<ResponseBody>() {
-                                @Override
-                                public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
-                                    if (!isAdded() || getContext() == null) return;
-                                    if (response.isSuccessful()) {
-                                        Toast.makeText(getContext(), "Solicitação enviada com sucesso!", Toast.LENGTH_LONG).show();
-                                    } else {
-                                        String erroMsg = "Usuário não encontrado ou já solicitado.";
-                                        try {
-                                            if (response.errorBody() != null) {
-                                                erroMsg = response.errorBody().string();
-                                            }
-                                        } catch (Exception ignored) {}
-                                        Toast.makeText(getContext(), erroMsg, Toast.LENGTH_LONG).show();
+                    // Verifica primeiro se o usuário já compartilha localização em um Círculo Familiar
+                    ApiClient.getApiService().listarMembrosCirculos(usuarioIdLogado).enqueue(new Callback<List<com.equipe1.aurora.domain.model.MembroMapaDTO>>() {
+                        @Override
+                        public void onResponse(@NonNull Call<List<com.equipe1.aurora.domain.model.MembroMapaDTO>> call, @NonNull Response<List<com.equipe1.aurora.domain.model.MembroMapaDTO>> response) {
+                            if (!isAdded() || getContext() == null) return;
+                            String circuloEncontrado = null;
+                            if (response.isSuccessful() && response.body() != null) {
+                                for (com.equipe1.aurora.domain.model.MembroMapaDTO m : response.body()) {
+                                    if (m.getNome() != null && (m.getNome().equalsIgnoreCase(identificador) || identificador.contains(m.getNome()))) {
+                                        circuloEncontrado = m.getNomeCirculo() != null ? m.getNomeCirculo() : "Círculo Familiar";
+                                        break;
                                     }
                                 }
+                            }
 
-                                @Override
-                                public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
-                                    if (isAdded() && getContext() != null) {
-                                        Toast.makeText(getContext(), "Falha de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-                                    }
-                                }
-                            });
+                            if (circuloEncontrado != null) {
+                                new AlertDialog.Builder(requireContext())
+                                        .setTitle("Compartilhamento Ativo")
+                                        .setMessage("Você já compartilha a localização em tempo real com este usuário através do Círculo \"" + circuloEncontrado + "\".")
+                                        .setPositiveButton("Entendido", null)
+                                        .show();
+                            } else {
+                                dispararEnvioSolicitacaoContato(identificador);
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(@NonNull Call<List<com.equipe1.aurora.domain.model.MembroMapaDTO>> call, @NonNull Throwable t) {
+                            dispararEnvioSolicitacaoContato(identificador);
+                        }
+                    });
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
+    }
+
+    private void dispararEnvioSolicitacaoContato(String identificador) {
+        ApiClient.getApiService()
+                .enviarSolicitacaoContato(usuarioIdLogado, identificador)
+                .enqueue(new Callback<ResponseBody>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+                        if (!isAdded() || getContext() == null) return;
+                        if (response.isSuccessful()) {
+                            Toast.makeText(getContext(), "Solicitação enviada com sucesso!", Toast.LENGTH_LONG).show();
+                        } else {
+                            String erroMsg = "Usuário não encontrado ou já solicitado.";
+                            try {
+                                if (response.errorBody() != null) {
+                                    erroMsg = response.errorBody().string();
+                                }
+                            } catch (Exception ignored) {}
+                            Toast.makeText(getContext(), erroMsg, Toast.LENGTH_LONG).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                        if (isAdded() && getContext() != null) {
+                            Toast.makeText(getContext(), "Falha de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
     }
 }

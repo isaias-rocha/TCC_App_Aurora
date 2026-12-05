@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.os.IBinder;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -16,11 +17,17 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.equipe1.aurora.infra.ble.AuroraBleService;
+import com.equipe1.aurora.rede.api.ApiClient;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import okhttp3.ResponseBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 // =====================================================================
 // AURORA GPS - VIEWMODEL COM GESTÃO COMPLETA (DispositivoViewModel.java)
@@ -84,6 +91,37 @@ public class DispositivoViewModel extends AndroidViewModel implements AuroraBleS
                 .apply();
 
         carregarDispositivosSalvos();
+
+        // Envia o vínculo para o Spring Boot gravar na tabela dispositivo_embarcado
+        vincularDispositivoNoServidor(mac, nomeCustomizado);
+    }
+
+    private void vincularDispositivoNoServidor(String mac, String nome) {
+        SharedPreferences authPrefs = getApplication().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
+        long usuarioId = authPrefs.getLong("usuarioId_logado", -1L);
+
+        if (usuarioId <= 0) {
+            Log.w("DispositivoViewModel", "Usuário não logado. Vínculo salvo apenas localmente.");
+            return;
+        }
+
+        ApiClient.getApiService()
+                .vincularDispositivo(usuarioId, mac, nome)
+                .enqueue(new Callback<Void>() {
+                    @Override
+                    public void onResponse(@NonNull Call<Void> call, @NonNull Response<Void> response) {
+                        if (response.isSuccessful()) {
+                            Log.d("DispositivoViewModel", "Dispositivo vinculado no Spring Boot: " + mac);
+                        } else {
+                            Log.e("DispositivoViewModel", "Erro HTTP ao vincular dispositivo: " + response.code());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<Void> call, @NonNull Throwable t) {
+                        Log.e("DispositivoViewModel", "Falha de rede ao vincular dispositivo: " + t.getMessage());
+                    }
+                });
     }
 
     public void renomearDispositivo(String mac, String novoNome) {

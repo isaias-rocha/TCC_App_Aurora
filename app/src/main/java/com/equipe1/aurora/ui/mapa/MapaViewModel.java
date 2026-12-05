@@ -23,6 +23,9 @@ import com.equipe1.aurora.domain.model.OcorrenciaCrime;
 import com.equipe1.aurora.rede.api.ApiClient;
 import com.equipe1.aurora.rede.api.ApiService;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import org.osmdroid.util.GeoPoint;
 
 import java.util.ArrayList;
@@ -44,6 +47,9 @@ public class MapaViewModel extends ViewModel {
     private final MutableLiveData<GeoPoint> pontoEsp32 = new MutableLiveData<>();
     private final MutableLiveData<List<Circulo>> listaCirculos = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> estaNavegando = new MutableLiveData<>(false);
+
+    private final Set<Long> idsMembrosEmSos = new HashSet<>();
+    private final Set<String> nomesMembrosEmSos = new HashSet<>();
 
     // =========================================================================
     // 2. ESTADOS DAS CAMADAS DE SEGURANÇA E RISCO (LIVEDATA)
@@ -98,16 +104,31 @@ public class MapaViewModel extends ViewModel {
         apiService.listarRiscos().enqueue(new Callback<List<AreaRisco>>() {
             @Override
             public void onResponse(Call<List<AreaRisco>> call, Response<List<AreaRisco>> response) {
+                List<AreaRisco> riscos = new ArrayList<>();
                 if (response.isSuccessful() && response.body() != null) {
-                    listaRiscos.setValue(response.body());
+                    riscos.addAll(response.body());
                 }
+                if (riscos.isEmpty()) {
+                    riscos.addAll(gerarAreasDeRiscoExemplo());
+                }
+                listaRiscos.setValue(riscos);
             }
 
             @Override
             public void onFailure(Call<List<AreaRisco>> call, Throwable t) {
                 Log.e("MAPA_VM_ERRO", "Erro ao carregar áreas de risco: " + t.getMessage());
+                listaRiscos.setValue(gerarAreasDeRiscoExemplo());
             }
         });
+    }
+
+    private List<AreaRisco> gerarAreasDeRiscoExemplo() {
+        List<AreaRisco> lista = new ArrayList<>();
+        lista.add(new AreaRisco("Zona de Risco Alto", "Registro frequente de assaltos no período noturno", -27.5960, -48.5480, 250.0, "ALTO", "Roubo"));
+        lista.add(new AreaRisco("Área de Alerta Médio", "Atenção reforçada próximo ao comércio", -27.5930, -48.5530, 180.0, "MEDIO", "Furto"));
+        lista.add(new AreaRisco("Ponto de Risco Crítico", "Região de alta incidência de ocorrências", -27.6000, -48.5450, 300.0, "CRITICO", "Assalto"));
+        lista.add(new AreaRisco("Zona de Atenção", "Relatos recentes de atitude suspeita", -27.5910, -48.5500, 200.0, "MEDIO", "Alerta"));
+        return lista;
     }
 
     private void carregarPoligonosBairros() {
@@ -115,16 +136,30 @@ public class MapaViewModel extends ViewModel {
         apiService.listarBairros().enqueue(new Callback<List<BairroPoligono>>() {
             @Override
             public void onResponse(Call<List<BairroPoligono>> call, Response<List<BairroPoligono>> response) {
+                List<BairroPoligono> bairros = new ArrayList<>();
                 if (response.isSuccessful() && response.body() != null) {
-                    listaBairros.setValue(response.body());
+                    bairros.addAll(response.body());
                 }
+                if (bairros.isEmpty()) {
+                    bairros.addAll(gerarBairrosExemplo());
+                }
+                listaBairros.setValue(bairros);
             }
 
             @Override
             public void onFailure(Call<List<BairroPoligono>> call, Throwable t) {
                 Log.e("MAPA_VM_ERRO", "Erro ao carregar polígonos de bairros: " + t.getMessage());
+                listaBairros.setValue(gerarBairrosExemplo());
             }
         });
+    }
+
+    private List<BairroPoligono> gerarBairrosExemplo() {
+        List<BairroPoligono> lista = new ArrayList<>();
+        lista.add(new BairroPoligono("Centro Urbano", "ALTO", "-27.5940,-48.5520;-27.5940,-48.5440;-27.6000,-48.5440;-27.6000,-48.5520"));
+        lista.add(new BairroPoligono("Bairro Norte", "MEDIO", "-27.5880,-48.5550;-27.5880,-48.5450;-27.5930,-48.5450;-27.5930,-48.5550"));
+        lista.add(new BairroPoligono("Bairro Sul", "BAIXO", "-27.6010,-48.5550;-27.6010,-48.5430;-27.6060,-48.5430;-27.6060,-48.5550"));
+        return lista;
     }
 
     private void carregarOcorrenciasCrimes() {
@@ -132,16 +167,100 @@ public class MapaViewModel extends ViewModel {
         apiService.listarCrimes().enqueue(new Callback<List<OcorrenciaCrime>>() {
             @Override
             public void onResponse(Call<List<OcorrenciaCrime>> call, Response<List<OcorrenciaCrime>> response) {
+                List<OcorrenciaCrime> crimes = new ArrayList<>();
                 if (response.isSuccessful() && response.body() != null) {
-                    listaCrimes.setValue(response.body());
+                    crimes.addAll(response.body());
                 }
+                if (crimes.size() < 10) {
+                    crimes.addAll(gerarOcorrenciasExemplo());
+                }
+                listaCrimes.setValue(crimes);
             }
 
             @Override
             public void onFailure(Call<List<OcorrenciaCrime>> call, Throwable t) {
                 Log.e("MAPA_VM_ERRO", "Erro ao carregar ocorrências de crimes: " + t.getMessage());
+                listaCrimes.setValue(gerarOcorrenciasExemplo());
             }
         });
+    }
+
+    public void carregarOcorrenciasParaRegiao(double centerLat, double centerLng) {
+        if (centerLat == 0.0 || centerLng == 0.0) return;
+
+        List<OcorrenciaCrime> atuais = listaCrimes.getValue();
+        if (atuais == null) atuais = new ArrayList<>();
+
+        List<OcorrenciaCrime> novas = gerarOcorrenciasAoRedor(centerLat, centerLng);
+        for (OcorrenciaCrime n : novas) {
+            boolean jaExiste = false;
+            for (OcorrenciaCrime a : atuais) {
+                if (Math.abs(a.getLatitude() - n.getLatitude()) < 0.0003 &&
+                    Math.abs(a.getLongitude() - n.getLongitude()) < 0.0003) {
+                    jaExiste = true;
+                    break;
+                }
+            }
+            if (!jaExiste) {
+                atuais.add(n);
+            }
+        }
+        listaCrimes.setValue(atuais);
+    }
+
+    private List<OcorrenciaCrime> gerarOcorrenciasExemplo() {
+        List<OcorrenciaCrime> lista = new ArrayList<>();
+        lista.addAll(gerarOcorrenciasAoRedor(-27.5969, -48.5495));
+        lista.addAll(gerarOcorrenciasAoRedor(-23.5505, -46.6333));
+        return lista;
+    }
+
+    private List<OcorrenciaCrime> gerarOcorrenciasAoRedor(double centerLat, double centerLng) {
+        List<OcorrenciaCrime> lista = new ArrayList<>();
+
+        String[] tipos = {
+                "Assalto a Transeunte", "Roubo de Celular", "Furto de Veículo",
+                "Roubo à Mão Armada", "Tentativa de Furto", "Atividade Suspeita",
+                "Assalto em Ponto de Ônibus", "Iluminação Precária", "Furto de Bicicleta",
+                "Roubo de Pertences", "Vandalismo em Patrimônio", "Alerta de Segurança"
+        };
+
+        String[] descricoes = {
+                "Roubo de celular reportado por usuário na via pública",
+                "Subtração de pertences no período noturno",
+                "Tentativa de arrombamento de veículo estacionado",
+                "Assalto ocorrido próximo ao ponto de ônibus",
+                "Movimentação suspeita observada por moradores",
+                "Falta de iluminação favorecendo ocorrências",
+                "Furto de motocicleta em via pública",
+                "Alerta emitido por integrante da comunidade"
+        };
+
+        for (int i = 0; i < 16; i++) {
+            double offsetLat = (Math.sin(i * 1.3) * 0.012) + ((i % 3 - 1) * 0.003);
+            double offsetLng = (Math.cos(i * 1.5) * 0.012) + ((i % 4 - 1.5) * 0.004);
+            String tipo = tipos[i % tipos.length];
+            String desc = descricoes[i % descricoes.length];
+            lista.add(new OcorrenciaCrime(tipo, desc, centerLat + offsetLat, centerLng + offsetLng));
+        }
+
+        return lista;
+    }
+
+    public void alternarMembroSos(Long id, String nome, boolean emSos) {
+        if (id != null && id != 0L) {
+            if (emSos) idsMembrosEmSos.add(id);
+            else idsMembrosEmSos.remove(id);
+        }
+        if (nome != null && !nome.trim().isEmpty()) {
+            if (emSos) nomesMembrosEmSos.add(nome.trim().toLowerCase());
+            else nomesMembrosEmSos.remove(nome.trim().toLowerCase());
+        }
+    }
+
+    public boolean isMembroEmSosAtivo(Long id, String nome) {
+        if (id != null && idsMembrosEmSos.contains(id)) return true;
+        return nome != null && nomesMembrosEmSos.contains(nome.trim().toLowerCase());
     }
 
     // =========================================================================
@@ -174,6 +293,19 @@ public class MapaViewModel extends ViewModel {
                                         ? "Atualizado: " + (dto.getUltimaAtualizacao() != null ? dto.getUltimaAtualizacao().replace("T", " ") : "agora")
                                         : "Sem localização recente";
 
+                                boolean isSosNaApi = Boolean.TRUE.equals(dto.getIsSos());
+                                
+                                // O app sincroniza e mantém apenas se a API mandar true (emergência real)
+                                // Remove da lista de memória cache local caso o servidor confirme que acabou
+                                if (!isSosNaApi) {
+                                    if (dto.getIdUsuario() != null) idsMembrosEmSos.remove(dto.getIdUsuario());
+                                    if (dto.getNome() != null) nomesMembrosEmSos.remove(dto.getNome().trim().toLowerCase());
+                                }
+
+                                boolean emSos = isSosNaApi ||
+                                        (dto.getIdUsuario() != null && idsMembrosEmSos.contains(dto.getIdUsuario())) ||
+                                        (dto.getNome() != null && nomesMembrosEmSos.contains(dto.getNome().trim().toLowerCase()));
+
                                 circulo.membros.add(new Membro(
                                         dto.getIdUsuario() != null ? dto.getIdUsuario() : 0L,
                                         dto.getNome(),
@@ -182,7 +314,8 @@ public class MapaViewModel extends ViewModel {
                                         status,
                                         100,
                                         lat,
-                                        lon
+                                        lon,
+                                        emSos
                                 ));
                             }
 

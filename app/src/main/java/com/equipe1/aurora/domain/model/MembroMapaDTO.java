@@ -33,6 +33,9 @@ public class MembroMapaDTO {
     @SerializedName("ultimaAtualizacao")
     private String ultimaAtualizacao;
 
+    @SerializedName(value = "isSos", alternate = {"sos", "alertaSos", "emEmergencia"})
+    private Boolean isSos;
+
     public Long getIdCirculo() { return idCirculo; }
     public String getCodigoConvite() { return codigoConvite; }
     public Long getIdUsuario() { return idUsuario; }
@@ -43,4 +46,5 @@ public class MembroMapaDTO {
     public Double getLatitude() { return latitude; }
     public Double getLongitude() { return longitude; }
     public String getUltimaAtualizacao() { return ultimaAtualizacao; }
+    public Boolean getIsSos() { return isSos != null ? isSos : false; }
 }

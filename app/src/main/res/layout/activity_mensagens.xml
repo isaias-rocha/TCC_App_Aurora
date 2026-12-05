@@ -51,22 +51,10 @@
         android:text="Contato/Mensagens"
         android:textAppearance="@style/TextAppearance.Aurora.Title"
         android:textColor="?android:attr/textColorPrimary"
-        app:layout_constraintEnd_toStartOf="@id/btn_menu_mensagens"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btn_voltar_mensagens" />
 
     <!-- Menu 3 pontos -->
-    <ImageButton
-        android:id="@+id/btn_menu_mensagens"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Mais opções"
-        android:src="@drawable/ic_menu"
-        app:layout_constraintBottom_toBottomOf="@id/tv_titulo_mensagens"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/tv_titulo_mensagens"
-        app:tint="?android:attr/textColorPrimary" />
 
     <!-- Subtítulo -->
     <TextView

@@ -9,11 +9,18 @@ import com.equipe1.aurora.domain.model.MembroMapaDTO;
 import com.equipe1.aurora.domain.model.OcorrenciaCrime;
 import com.equipe1.aurora.domain.model.SolicitacaoContatoDTO;
 import com.equipe1.aurora.infra.dto.ConsultaResponseDto;
+import com.equipe1.aurora.infra.dto.DispositivoDto;
+import com.equipe1.aurora.infra.dto.EnviarMensagemRequest;
+import com.equipe1.aurora.infra.dto.MensagemDto;
+import com.equipe1.aurora.infra.dto.TelemetriaDispositivoDto;
 import com.equipe1.aurora.infra.dto.UsuarioDto;
+import com.equipe1.aurora.infra.dto.ViaCepResponseDto;
 import com.equipe1.aurora.infra.local.entity.AlertaSosEntity;
 
 import java.util.List;
 import java.util.Map;
+
+import okhttp3.ResponseBody;
 
 import retrofit2.Call;
 import retrofit2.http.Body;
@@ -24,8 +31,12 @@ import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
+import retrofit2.http.Url;
 
 public interface ApiService {
+
+    @GET
+    Call<ViaCepResponseDto> buscarEnderecoPorCep(@Url String url);
 
     // =========================================================================
     // BLOCO 1: AUTENTICAÇÃO DE USUÁRIOS
@@ -168,6 +179,45 @@ public interface ApiService {
     @PUT("api/sos/{idAlerta}/encerrar")
     Call<AlertaSos> encerrarSos(@Path("idAlerta") Long idAlerta);
 
+    @GET("api/sos/historico/{usuarioId}")
+    Call<List<AlertaSos>> obterHistoricoSos(@Path("usuarioId") Long usuarioId);
+
+    @GET("api/sos/meu-ativo/{usuarioId}")
+    Call<List<AlertaSos>> buscarMeuAlertaSosAtivo(@Path("usuarioId") Long usuarioId);
+
     @GET("api/sos/ativos/{usuarioId}")
     Call<List<AlertaSos>> buscarAlertasSosAtivos(@Path("usuarioId") Long usuarioId);
+
+    // =========================================================================
+    // BLOCO 7: MENSAGENS E CHAT EM TEMPO REAL
+    // =========================================================================
+    @POST("api/mensagens/enviar")
+    Call<MensagemDto> enviarMensagemChat(@Body EnviarMensagemRequest request);
+
+    @GET("api/mensagens/historico")
+    Call<List<MensagemDto>> obterHistoricoChat(
+            @Query("u1") Long usuario1Id,
+            @Query("u2") Long usuario2Id
+    );
+
+    @PUT("api/mensagens/ler")
+    Call<Void> marcarMensagensComoLidas(
+            @Query("remetenteId") Long remetenteId,
+            @Query("destinatarioId") Long destinatarioId
+    );
+
+    // =========================================================================
+    // BLOCO 8: DISPOSITIVO EMBARCADO (ESP32 BLE -> SPRING BOOT)
+    // =========================================================================
+    @POST("api/dispositivos/vincular")
+    Call<Void> vincularDispositivo(
+            @Query("usuarioId") Long usuarioId,
+            @Query("macAddress") String macAddress,
+            @Query("nome") String nome
+    );
+
+    @POST("api/dispositivos/telemetria")
+    Call<Void> enviarTelemetriaDispositivo(@Body TelemetriaDispositivoDto dto);
+
+
 }

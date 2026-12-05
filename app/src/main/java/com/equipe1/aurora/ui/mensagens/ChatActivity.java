@@ -1,6 +1,10 @@
 package com.equipe1.aurora.ui.mensagens;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.widget.Toast;
@@ -16,6 +20,9 @@ import com.equipe1.aurora.databinding.ActivityChatBinding;
 import com.equipe1.aurora.databinding.ItemMensagemEnviadaBinding;
 import com.equipe1.aurora.databinding.ItemMensagemLocalizacaoBinding;
 import com.equipe1.aurora.databinding.ItemMensagemRecebidaBinding;
+import com.equipe1.aurora.infra.dto.EnviarMensagemRequest;
+import com.equipe1.aurora.infra.dto.MensagemDto;
+import com.equipe1.aurora.rede.api.ApiClient;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -23,11 +30,27 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 public class ChatActivity extends AppCompatActivity {
 
     private ActivityChatBinding binding;
     private final List<MensagemItem> listaMensagens = new ArrayList<>();
     private MensagemAdapter adapter;
+
+    private Long usuarioIdLogado = -1L;
+    private Long contatoId = -1L;
+
+    private final Handler handlerAtualizacaoChat = new Handler(Looper.getMainLooper());
+    private final Runnable atualizadorChatRunnable = new Runnable() {
+        @Override
+        public void run() {
+            carregarHistoricoChatDaApi();
+            handlerAtualizacaoChat.postDelayed(this, 3000L); // Atualiza a cada 3 segundos
+        }
+    };
 
     public static class MensagemItem {
         public static final int TIPO_ENVIADA = 0;
@@ -51,6 +74,25 @@ public class ChatActivity extends AppCompatActivity {
         binding = ActivityChatBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        // Habilita Edge-to-Edge dinâmico para a barra de input no teclado
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            androidx.core.graphics.Insets imeInsets = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime());
+            androidx.core.graphics.Insets sysInsets = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+
+            int bottomInset = imeInsets.bottom > 0 ? imeInsets.bottom : sysInsets.bottom;
+            binding.containerInputChat.setPadding(
+                    binding.containerInputChat.getPaddingLeft(),
+                    binding.containerInputChat.getPaddingTop(),
+                    binding.containerInputChat.getPaddingRight(),
+                    bottomInset > 0 ? bottomInset : 24
+            );
+            return insets;
+        });
+
+        SharedPreferences prefs = getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
+        usuarioIdLogado = prefs.getLong("usuarioId_logado", prefs.getLong("usuariosId_logado", -1L));
+
+        contatoId = getIntent().getLongExtra("CONTATO_ID", -1L);
         String nomeContato = getIntent().getStringExtra("CONTATO_NOME");
         String telefoneContato = getIntent().getStringExtra("CONTATO_TELEFONE");
         String fotoContato = getIntent().getStringExtra("CONTATO_FOTO");
@@ -69,10 +111,6 @@ public class ChatActivity extends AppCompatActivity {
                     .into(binding.ivAvatarChat);
         }
 
-        // Mensagem inicial de boas-vindas do contato
-        String horaAtual = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-        listaMensagens.add(new MensagemItem(MensagemItem.TIPO_RECEBIDA, "Olá! Como posso ajudar?", horaAtual));
-
         adapter = new MensagemAdapter(listaMensagens);
         binding.rvMensagens.setLayoutManager(new LinearLayoutManager(this));
         binding.rvMensagens.setAdapter(adapter);
@@ -85,19 +123,96 @@ public class ChatActivity extends AppCompatActivity {
                     : "";
             if (texto.isEmpty()) return;
 
-            String hora = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-            listaMensagens.add(new MensagemItem(MensagemItem.TIPO_ENVIADA, texto, hora));
-            adapter.notifyItemInserted(listaMensagens.size() - 1);
-            binding.rvMensagens.scrollToPosition(listaMensagens.size() - 1);
+            enviarMensagemParaApi(texto, "TEXTO");
             binding.etMensagemChat.setText("");
         });
 
         binding.btnAnexarChat.setOnClickListener(v -> {
-            String hora = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-            listaMensagens.add(new MensagemItem(MensagemItem.TIPO_LOCALIZACAO, "Localização atual compartilhada", hora));
+            enviarMensagemParaApi("Localização atual compartilhada", "LOCALIZACAO");
+            Toast.makeText(this, "Localização compartilhada no chat!", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handlerAtualizacaoChat.removeCallbacks(atualizadorChatRunnable);
+        handlerAtualizacaoChat.post(atualizadorChatRunnable);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        handlerAtualizacaoChat.removeCallbacks(atualizadorChatRunnable);
+    }
+
+    private void carregarHistoricoChatDaApi() {
+        if (usuarioIdLogado == -1L || contatoId == -1L) return;
+
+        ApiClient.getApiService().obterHistoricoChat(usuarioIdLogado, contatoId)
+                .enqueue(new Callback<List<MensagemDto>>() {
+                    @Override
+                    public void onResponse(@NonNull Call<List<MensagemDto>> call, @NonNull Response<List<MensagemDto>> response) {
+                        if (isFinishing() || isDestroyed()) return;
+
+                        if (response.isSuccessful() && response.body() != null) {
+                            List<MensagemDto> dtos = response.body();
+                            int tamanhoAnterior = listaMensagens.size();
+
+                            listaMensagens.clear();
+                            for (MensagemDto dto : dtos) {
+                                int tipo;
+                                if ("LOCALIZACAO".equalsIgnoreCase(dto.getTipoMensagem())) {
+                                    tipo = MensagemItem.TIPO_LOCALIZACAO;
+                                } else if (usuarioIdLogado.equals(dto.getUsuarioId())) {
+                                    tipo = MensagemItem.TIPO_ENVIADA;
+                                } else {
+                                    tipo = MensagemItem.TIPO_RECEBIDA;
+                                }
+
+                                String hora = dto.getHoraFormatada() != null ? dto.getHoraFormatada() : "agora";
+                                String texto = dto.getTexto() != null ? dto.getTexto() : "";
+                                listaMensagens.add(new MensagemItem(tipo, texto, hora));
+                            }
+
+                            adapter.notifyDataSetChanged();
+                            if (listaMensagens.size() > tamanhoAnterior) {
+                                binding.rvMensagens.scrollToPosition(listaMensagens.size() - 1);
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<List<MensagemDto>> call, @NonNull Throwable t) {}
+                });
+    }
+
+    private void enviarMensagemParaApi(String texto, String tipoMensagem) {
+        if (usuarioIdLogado == -1L || contatoId == -1L) {
+            String horaAtual = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+            int tipo = "LOCALIZACAO".equals(tipoMensagem) ? MensagemItem.TIPO_LOCALIZACAO : MensagemItem.TIPO_ENVIADA;
+            listaMensagens.add(new MensagemItem(tipo, texto, horaAtual));
             adapter.notifyItemInserted(listaMensagens.size() - 1);
             binding.rvMensagens.scrollToPosition(listaMensagens.size() - 1);
-            Toast.makeText(this, "Localização compartilhada no chat!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        EnviarMensagemRequest req = new EnviarMensagemRequest(usuarioIdLogado, contatoId, texto, tipoMensagem);
+
+        ApiClient.getApiService().enviarMensagemChat(req).enqueue(new Callback<MensagemDto>() {
+            @Override
+            public void onResponse(@NonNull Call<MensagemDto> call, @NonNull Response<MensagemDto> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    carregarHistoricoChatDaApi();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<MensagemDto> call, @NonNull Throwable t) {
+                if (!isFinishing()) {
+                    Toast.makeText(ChatActivity.this, "Erro de conexão ao enviar mensagem", Toast.LENGTH_SHORT).show();
+                }
+            }
         });
     }
 

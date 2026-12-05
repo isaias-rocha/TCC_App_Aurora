@@ -73,7 +73,10 @@ public class MensagensActivity extends AppCompatActivity {
             @Override
             public void onCardClick(Contato contato) {
                 Intent intent = new Intent(MensagensActivity.this, ChatActivity.class);
-                intent.putExtra("CONTATO_ID", contato.getId() != null ? contato.getId() : -1L);
+                Long idDestino = (contato.getUsuarioId() != null && contato.getUsuarioId() != 0L)
+                        ? contato.getUsuarioId()
+                        : (contato.getId() != null ? contato.getId() : -1L);
+                intent.putExtra("CONTATO_ID", idDestino);
                 intent.putExtra("CONTATO_NOME", contato.getNome());
                 intent.putExtra("CONTATO_TELEFONE", contato.getTelefone());
                 intent.putExtra("CONTATO_FOTO", contato.getUrlFoto());

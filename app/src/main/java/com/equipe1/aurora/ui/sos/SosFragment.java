@@ -36,6 +36,7 @@ import retrofit2.Response;
 public class SosFragment extends Fragment {
 
     private FragmentSosBinding binding;
+    private SosViewModel sosViewModel;
     private Long usuarioIdLogado = -1L;
     private Long alertaAtivoId = -1L;
     private SharedPreferences prefs;
@@ -56,6 +57,8 @@ public class SosFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         binding = FragmentSosBinding.inflate(inflater, container, false);
 
+        sosViewModel = new androidx.lifecycle.ViewModelProvider(this).get(SosViewModel.class);
+
         prefs = requireActivity().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
         usuarioIdLogado = prefs.getLong("usuarioId_logado", prefs.getLong("usuariosId_logado", -1L));
         alertaAtivoId = prefs.getLong("alertaSosAtivoId", -1L);
@@ -64,6 +67,41 @@ public class SosFragment extends Fragment {
         configurarCliques();
 
         return binding.getRoot();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        sincronizarEstadoSosComServidor();
+    }
+
+    private void sincronizarEstadoSosComServidor() {
+        if (usuarioIdLogado == -1L) return;
+
+        ApiClient.getApiService().buscarMeuAlertaSosAtivo(usuarioIdLogado).enqueue(new Callback<java.util.List<AlertaSos>>() {
+            @Override
+            public void onResponse(@NonNull Call<java.util.List<AlertaSos>> call, @NonNull Response<java.util.List<AlertaSos>> response) {
+                if (!isAdded() || binding == null) return;
+
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    // Existe SOS ativo no banco (seja do APP ou do ESP32)
+                    AlertaSos alertaAtivo = response.body().get(0);
+                    alertaAtivoId = alertaAtivo.getIdAlerta();
+                    prefs.edit().putLong("alertaSosAtivoId", alertaAtivoId).apply();
+                } else if (response.isSuccessful()) {
+                    // Nenhum SOS ativo no banco
+                    alertaAtivoId = -1L;
+                    prefs.edit().remove("alertaSosAtivoId").apply();
+                }
+
+                atualizarInterfaceEstadoSos();
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<java.util.List<AlertaSos>> call, @NonNull Throwable t) {
+                // Sem internet: mantém o estado que já estava salvo localmente no SharedPreferences
+            }
+        });
     }
 
     private void configurarCliques() {
@@ -124,6 +162,9 @@ public class SosFragment extends Fragment {
             }
         }
 
+        final double finalLat = lat;
+        final double finalLon = lon;
+
         binding.btnSos.setEnabled(false);
         binding.btnSos.setText("ENVIANDO...");
 
@@ -136,6 +177,10 @@ public class SosFragment extends Fragment {
                 if (response.isSuccessful() && response.body() != null) {
                     alertaAtivoId = response.body().getIdAlerta();
                     prefs.edit().putLong("alertaSosAtivoId", alertaAtivoId).apply();
+
+                    if (sosViewModel != null) {
+                        sosViewModel.enviarAlertaSosApp(finalLat, finalLon);
+                    }
 
                     atualizarInterfaceEstadoSos();
                     Toast.makeText(getContext(), "🚨 Alerta SOS enviado aos seus círculos!", Toast.LENGTH_LONG).show();

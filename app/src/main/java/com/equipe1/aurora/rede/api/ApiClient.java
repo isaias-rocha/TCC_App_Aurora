@@ -16,7 +16,7 @@ public class ApiClient {
 
     // Emulador Android Studio: "http://10.0.2.2:8080/"
     // Celular físico na mesma rede Wi-Fi: "http://ipv4damaquina:8080/"
-    private static final String BASE_URL = "http://192.168.15.3:8080/";
+    private static final String BASE_URL = "http://10.0.2.2:8080/";
     private static ApiService apiService;
 
     public static ApiService getApiService() {

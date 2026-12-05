@@ -30,6 +30,18 @@ public class AreaRisco {
     @SerializedName("bairro")
     private String bairro;
 
+    public AreaRisco() {}
+
+    public AreaRisco(String nomeArea, String descricaoArea, double latitude, double longitude, double raioMetros, String nivelRisco, String tipoCrime) {
+        this.nomeArea = nomeArea;
+        this.descricaoArea = descricaoArea;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.raioMetros = raioMetros;
+        this.nivelRisco = nivelRisco;
+        this.tipoCrime = tipoCrime;
+    }
+
     // Getters
     public Long getIdAreaRisco() {
         return idAreaRisco;

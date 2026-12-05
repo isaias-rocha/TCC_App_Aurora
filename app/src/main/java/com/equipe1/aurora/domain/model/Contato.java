@@ -16,7 +16,7 @@ public class Contato {
     @SerializedName("parentesco")
     private String parentesco;
 
-    @SerializedName(value = "urlFoto", alternate = {"fotoUrl", "foto", "foto_url"})
+    @SerializedName(value = "urlFoto", alternate = {"fotoUrl", "foto", "foto_url", "url_foto", "avatarUrl", "avatar", "fotoPerfil"})
     private String urlFoto;
 
     @SerializedName("isSos")
@@ -24,6 +24,15 @@ public class Contato {
 
     @SerializedName("usuarioId")
     private Long usuarioId;
+
+    @SerializedName(value = "latitude", alternate = {"lat"})
+    private Double latitude;
+
+    @SerializedName(value = "longitude", alternate = {"lon", "lng"})
+    private Double longitude;
+
+    @SerializedName("ultimaAtualizacao")
+    private String ultimaAtualizacao;
 
     // Construtor vazio necessário para o Retrofit/Gson
     public Contato() {}
@@ -55,4 +64,13 @@ public class Contato {
 
     public Long getUsuarioId() { return usuarioId; }
     public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
+
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
+
+    public String getUltimaAtualizacao() { return ultimaAtualizacao; }
+    public void setUltimaAtualizacao(String ultimaAtualizacao) { this.ultimaAtualizacao = ultimaAtualizacao; }
 }

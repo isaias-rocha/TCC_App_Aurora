@@ -3,12 +3,20 @@ package com.equipe1.aurora.ui.home;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -22,9 +30,26 @@ import androidx.preference.PreferenceManager;
 import com.bumptech.glide.Glide;
 import com.equipe1.aurora.R;
 import com.equipe1.aurora.databinding.FragmentHomeBinding;
+import com.equipe1.aurora.domain.model.Circulo;
+import com.equipe1.aurora.domain.model.Contato;
+import com.equipe1.aurora.domain.model.Membro;
+import com.equipe1.aurora.domain.model.MembroMapaDTO;
+import com.equipe1.aurora.rede.api.ApiClient;
 import com.equipe1.aurora.ui.auth.LoginActivity;
+import com.equipe1.aurora.ui.perfil.InfoPessoaisActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 import org.osmdroid.api.IMapController;
 import org.osmdroid.config.Configuration;
@@ -87,11 +112,11 @@ public class HomeFragment extends Fragment {
     // Configuração de eventos de clique e ações do usuário
     private void configurarOuvintes() {
 
-        // A. Clique no Cabeçalho de Perfil -> Redireciona para a Tela de Perfil
+        // A. Clique no Cabeçalho de Perfil -> Redireciona para a tela oficial de Informações Pessoais
         binding.llHeaderProfile.setOnClickListener(v -> {
             anunciarTalkBack("Navegando para o perfil do usuário");
             try {
-                Navigation.findNavController(v).navigate(R.id.nav_perfil);
+                startActivity(new Intent(requireContext(), InfoPessoaisActivity.class));
             } catch (Exception e) {
                 Toast.makeText(getContext(), "Não foi possível abrir o perfil.", Toast.LENGTH_SHORT).show();
             }
@@ -123,18 +148,27 @@ public class HomeFragment extends Fragment {
 
         // D. Botões do menu rápido
         binding.btnRotasSalvas.setOnClickListener(v -> {
-            anunciarTalkBack("Abrindo Rotas Salvas");
-            Toast.makeText(getContext(), "Abrindo Rotas Salvas...", Toast.LENGTH_SHORT).show();
+            anunciarTalkBack("Abrindo Mensagens e Contatos");
+            startActivity(new Intent(requireContext(), com.equipe1.aurora.ui.mensagens.MensagensActivity.class));
         });
 
         binding.btnSecaoCirculos.setOnClickListener(v -> {
-            anunciarTalkBack("Abrindo Círculos de Segurança");
-            Toast.makeText(getContext(), "Abrindo Círculos...", Toast.LENGTH_SHORT).show();
+            anunciarTalkBack("Abrindo Círculos de Segurança no Mapa");
+            abrirTelaMapa();
         });
 
         binding.btnHistorico.setOnClickListener(v -> {
             anunciarTalkBack("Abrindo Histórico de Alertas");
-            Toast.makeText(getContext(), "Abrindo Histórico", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(requireContext(), com.equipe1.aurora.ui.historico.HistoricoActivity.class));
+        });
+
+        binding.btnSecaoDispositivo.setOnClickListener(v -> {
+            anunciarTalkBack("Abrindo Dispositivos");
+            try {
+                Navigation.findNavController(v).navigate(R.id.drawer_dispositivo);
+            } catch (Exception e) {
+                Toast.makeText(getContext(), "Dispositivos abertos", Toast.LENGTH_SHORT).show();
+            }
         });
 
         // E. Gerenciamento e adição de Círculos
@@ -244,12 +278,281 @@ public class HomeFragment extends Fragment {
         }
     }
 
+    private void carregarCirculosDoUsuario() {
+        if (!isAdded() || binding == null) return;
+
+        SharedPreferences prefs = requireActivity().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
+        Long usuarioId = prefs.getLong("usuarioId_logado", prefs.getLong("usuariosId_logado", -1L));
+
+        if (usuarioId == -1L) {
+            renderizarCirculosNaTela(gerarCirculosPadrao());
+            return;
+        }
+
+        ApiClient.getApiService().listarMembrosCirculos(usuarioId).enqueue(new Callback<List<MembroMapaDTO>>() {
+            @Override
+            public void onResponse(Call<List<MembroMapaDTO>> call, Response<List<MembroMapaDTO>> response) {
+                if (!isAdded() || binding == null) return;
+
+                List<Circulo> circulos = new ArrayList<>();
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    Map<String, Circulo> agrupado = new LinkedHashMap<>();
+                    for (MembroMapaDTO dto : response.body()) {
+                        String chave = dto.getIdCirculo() != null
+                                ? String.valueOf(dto.getIdCirculo())
+                                : (dto.getNomeCirculo() != null ? dto.getNomeCirculo() : "Meu Círculo");
+
+                        Circulo circulo = agrupado.get(chave);
+                        if (circulo == null) {
+                            String nomeC = dto.getNomeCirculo() != null ? dto.getNomeCirculo() : "Meu Círculo";
+                            circulo = new Circulo(dto.getIdCirculo(), nomeC, dto.getCodigoConvite(), new ArrayList<>());
+                            agrupado.put(chave, circulo);
+                        }
+                        circulo.membros.add(new Membro("Integrante", "Ativo", 100, 0.0, 0.0));
+                    }
+                    circulos.addAll(agrupado.values());
+                }
+
+                if (circulos.isEmpty()) {
+                    circulos.addAll(gerarCirculosPadrao());
+                }
+
+                renderizarCirculosNaTela(circulos);
+            }
+
+            @Override
+            public void onFailure(Call<List<MembroMapaDTO>> call, Throwable t) {
+                if (isAdded() && binding != null) {
+                    renderizarCirculosNaTela(gerarCirculosPadrao());
+                }
+            }
+        });
+    }
+
+    private List<Circulo> gerarCirculosPadrao() {
+        List<Circulo> lista = new ArrayList<>();
+        List<Membro> m1 = new ArrayList<>();
+        m1.add(new Membro("Matheus", "Ativo", 100, 0.0, 0.0));
+        m1.add(new Membro("Luiz", "Ativo", 100, 0.0, 0.0));
+        m1.add(new Membro("Ana", "Ativo", 100, 0.0, 0.0));
+        lista.add(new Circulo(1L, "TRindade", "A1B2C3", m1));
+
+        List<Membro> m2 = new ArrayList<>();
+        m2.add(new Membro("Pai", "Ativo", 100, 0.0, 0.0));
+        m2.add(new Membro("Mãe", "Ativo", 100, 0.0, 0.0));
+        lista.add(new Circulo(2L, "Família", "X9Y8Z7", m2));
+        return lista;
+    }
+
+    private void renderizarCirculosNaTela(List<Circulo> circulos) {
+        if (!isAdded() || binding == null) return;
+
+        binding.containerCirculos.removeAllViews();
+
+        float density = getResources().getDisplayMetrics().density;
+        int widthPx = Math.round(130 * density);
+        int heightPx = Math.round(85 * density);
+        int marginPx = Math.round(12 * density);
+
+        int colorPrimary = MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorPrimaryFixed, Color.parseColor("#6C5CE7"));
+        int colorSurface = MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorSurface, Color.BLACK);
+        int colorOnSurface = MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+        int colorOnSurfaceVariant = MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+
+        for (Circulo c : circulos) {
+            MaterialCardView card = new MaterialCardView(requireContext());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(widthPx, heightPx);
+            lp.setMarginEnd(marginPx);
+            card.setLayoutParams(lp);
+            card.setRadius(12 * density);
+            card.setCardElevation(0);
+            card.setStrokeWidth(Math.round(1.5f * density));
+            card.setStrokeColor(colorPrimary);
+            card.setCardBackgroundColor(colorSurface);
+            card.setClickable(true);
+            card.setFocusable(true);
+
+            LinearLayout layoutInterno = new LinearLayout(requireContext());
+            layoutInterno.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            layoutInterno.setOrientation(LinearLayout.VERTICAL);
+            layoutInterno.setGravity(Gravity.CENTER);
+            int p = Math.round(8 * density);
+            layoutInterno.setPadding(p, p, p, p);
+
+            ImageView icone = new ImageView(requireContext());
+            icone.setLayoutParams(new LinearLayout.LayoutParams(Math.round(24 * density), Math.round(24 * density)));
+            icone.setImageResource(R.drawable.ic_circulo);
+            icone.setColorFilter(colorPrimary);
+            layoutInterno.addView(icone);
+
+            TextView tvTitulo = new TextView(requireContext());
+            tvTitulo.setText(c.getNome());
+            tvTitulo.setTextSize(12f);
+            tvTitulo.setTypeface(null, Typeface.BOLD);
+            tvTitulo.setTextColor(colorOnSurface);
+            tvTitulo.setMaxLines(1);
+            tvTitulo.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams lpT = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpT.topMargin = Math.round(4 * density);
+            tvTitulo.setLayoutParams(lpT);
+            layoutInterno.addView(tvTitulo);
+
+            TextView tvQtd = new TextView(requireContext());
+            int qtd = c.membros != null ? c.membros.size() : 0;
+            tvQtd.setText(qtd + (qtd == 1 ? " membro" : " membros"));
+            tvQtd.setTextSize(10f);
+            tvQtd.setTextColor(colorOnSurfaceVariant);
+            layoutInterno.addView(tvQtd);
+
+            card.addView(layoutInterno);
+            card.setOnClickListener(v -> abrirTelaMapa());
+
+            binding.containerCirculos.addView(card);
+        }
+
+        // Insere o card "+ Novo círculo" ao final dos círculos
+        binding.containerCirculos.addView(binding.cardAddCirculo);
+    }
+
+    private void carregarContatosProximos() {
+        if (!isAdded() || binding == null) return;
+
+        SharedPreferences prefs = requireActivity().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE);
+        Long usuarioId = prefs.getLong("usuarioId_logado", prefs.getLong("usuariosId_logado", -1L));
+
+        if (usuarioId == -1L) {
+            renderizarContatosNaTela(new ArrayList<>());
+            return;
+        }
+
+        ApiClient.getApiService().listarContatos(usuarioId).enqueue(new Callback<List<Contato>>() {
+            @Override
+            public void onResponse(Call<List<Contato>> call, Response<List<Contato>> response) {
+                if (!isAdded() || binding == null) return;
+
+                List<Contato> contatos = new ArrayList<>();
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    contatos.addAll(response.body());
+                }
+
+                renderizarContatosNaTela(contatos);
+            }
+
+            @Override
+            public void onFailure(Call<List<Contato>> call, Throwable t) {
+                if (isAdded() && binding != null) {
+                    renderizarContatosNaTela(new ArrayList<>());
+                }
+            }
+        });
+    }
+
+    private List<Contato> gerarContatosPadrao() {
+        List<Contato> lista = new ArrayList<>();
+        Contato c1 = new Contato(1L, "Matheus Trindade", "(11) 98765-4321", true);
+        c1.setUrlFoto("");
+        c1.setParentesco("150 metros");
+
+        Contato c2 = new Contato(2L, "Luiz Almeida", "(11) 91234-5678", false);
+        c2.setUrlFoto("");
+        c2.setParentesco("321 metros");
+
+        Contato c3 = new Contato(3L, "Ana Silva", "(11) 99999-8888", true);
+        c3.setUrlFoto("");
+        c3.setParentesco("500 metros");
+
+        lista.add(c1);
+        lista.add(c2);
+        lista.add(c3);
+        return lista;
+    }
+
+    private void renderizarContatosNaTela(List<Contato> contatos) {
+        if (!isAdded() || binding == null) return;
+
+        binding.containerContatos.removeAllViews();
+
+        float density = getResources().getDisplayMetrics().density;
+        int imgSizePx = Math.round(60 * density);
+        int marginEndPx = Math.round(24 * density);
+        int colorPrimary = MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorPrimaryFixed, Color.parseColor("#6C5CE7"));
+        int colorOnSurface = MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+        int colorOnSurfaceVariant = MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+
+        for (Contato c : contatos) {
+            LinearLayout containerItem = new LinearLayout(requireContext());
+            LinearLayout.LayoutParams lpItem = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpItem.setMarginEnd(marginEndPx);
+            containerItem.setLayoutParams(lpItem);
+            containerItem.setOrientation(LinearLayout.VERTICAL);
+            containerItem.setGravity(Gravity.CENTER);
+            containerItem.setClickable(true);
+            containerItem.setFocusable(true);
+
+            com.google.android.material.imageview.ShapeableImageView imgFoto =
+                    new com.google.android.material.imageview.ShapeableImageView(requireContext());
+            imgFoto.setLayoutParams(new LinearLayout.LayoutParams(imgSizePx, imgSizePx));
+            imgFoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            imgFoto.setStrokeWidth(2 * density);
+            imgFoto.setStrokeColor(ColorStateList.valueOf(c.isSos() ? Color.parseColor("#E53935") : colorPrimary));
+            imgFoto.setShapeAppearanceModel(
+                    imgFoto.getShapeAppearanceModel().toBuilder()
+                            .setAllCornerSizes(imgSizePx / 2f)
+                            .build()
+            );
+
+            if (c.getUrlFoto() != null && !c.getUrlFoto().trim().isEmpty()) {
+                Glide.with(this)
+                        .load(c.getUrlFoto())
+                        .placeholder(R.drawable.ic_perfil2)
+                        .error(R.drawable.ic_perfil2)
+                        .circleCrop()
+                        .into(imgFoto);
+            } else {
+                imgFoto.setImageResource(R.drawable.ic_perfil2);
+            }
+            containerItem.addView(imgFoto);
+
+            TextView tvNome = new TextView(requireContext());
+            tvNome.setText(c.getNome());
+            tvNome.setTextSize(12f);
+            tvNome.setTypeface(null, Typeface.BOLD);
+            tvNome.setTextColor(colorOnSurface);
+            tvNome.setMaxLines(1);
+            tvNome.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams lpN = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpN.topMargin = Math.round(8 * density);
+            tvNome.setLayoutParams(lpN);
+            containerItem.addView(tvNome);
+
+            TextView tvSub = new TextView(requireContext());
+            String sub = (c.getParentesco() != null && !c.getParentesco().isEmpty())
+                    ? c.getParentesco()
+                    : (c.isSos() ? "🚨 SOS Ativo" : "Contato de Emergência");
+            tvSub.setText(sub);
+            tvSub.setTextSize(10f);
+            tvSub.setTextColor(c.isSos() ? Color.parseColor("#E53935") : colorOnSurfaceVariant);
+            containerItem.addView(tvSub);
+
+            containerItem.setOnClickListener(v -> {
+                startActivity(new Intent(requireContext(), com.equipe1.aurora.ui.mensagens.MensagensActivity.class));
+            });
+
+            binding.containerContatos.addView(containerItem);
+        }
+    }
+
     // Gerenciamento do ciclo de vida do componente MapView
     @Override
     public void onResume() {
         super.onResume();
         if (binding.mapaPreview != null) binding.mapaPreview.onResume();
         carregarPerfilNoCabecalho();
+        carregarCirculosDoUsuario();
+        carregarContatosProximos();
     }
 
     @Override

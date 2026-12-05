@@ -44,14 +44,25 @@ public class HistoricoRepositoryImpl implements HistoricoRepository {
                 List<AlertaSosEntity> alertasLocais = alertaSosDao.obterNaoSincronizados();
                 resultadoCombinado.addAll(HistoricoMapper.paraListaDominioDasEntidades(alertasLocais));
 
-                // 2. Consulta o servidor MySQL usando o endpoint consultar.php com X-API-Key
-                Call<ConsultaResponseDto> call = apiService.consultarDispositivos(100, "DESC");
-                Response<ConsultaResponseDto> response = call.execute();
+                // 2. Consulta o servidor MySQL via Spring Boot REST API (/api/sos/historico/{usuarioId})
+                try {
+                    Call<List<com.equipe1.aurora.domain.model.AlertaSos>> callSos = apiService.obterHistoricoSos(idUsuario);
+                    Response<List<com.equipe1.aurora.domain.model.AlertaSos>> respSos = callSos.execute();
+                    if (respSos.isSuccessful() && respSos.body() != null) {
+                        List<HistoricoItem> remotosSos = HistoricoMapper.paraListaDominioDosAlertas(respSos.body());
+                        resultadoCombinado.addAll(remotosSos);
+                    }
+                } catch (Exception ignored) {}
 
-                if (response.isSuccessful() && response.body() != null && response.body().isSucesso()) {
-                    List<HistoricoItem> remotos = HistoricoMapper.paraListaDominioDosDtos(response.body().getDados());
-                    resultadoCombinado.addAll(remotos);
-                }
+                // Consulta legada como fallback se necessário
+                try {
+                    Call<ConsultaResponseDto> call = apiService.consultarDispositivos(100, "DESC");
+                    Response<ConsultaResponseDto> response = call.execute();
+                    if (response.isSuccessful() && response.body() != null && response.body().isSucesso()) {
+                        List<HistoricoItem> remotos = HistoricoMapper.paraListaDominioDosDtos(response.body().getDados());
+                        resultadoCombinado.addAll(remotos);
+                    }
+                } catch (Exception ignored) {}
 
                 callback.onSuccess(resultadoCombinado);
 

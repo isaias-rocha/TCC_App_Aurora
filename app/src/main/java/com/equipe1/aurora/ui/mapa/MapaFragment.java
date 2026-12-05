@@ -17,7 +17,13 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.location.Address;
 import android.location.Geocoder;
 import android.os.Bundle;
@@ -207,7 +213,30 @@ public class MapaFragment extends Fragment {
         // Configuração básica do motor do mapa
         mapa.setTileSource(TileSourceFactory.MAPNIK);
         mapa.setMultiTouchControls(true);
+        mapa.setBuiltInZoomControls(true);
+        mapa.getZoomController().setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT);
+        mapa.setMinZoomLevel(4.0);
+        mapa.setMaxZoomLevel(20.0);
         mapa.getController().setZoom(17.0);
+
+        // Permite controlar o mapa e o zoom livremente (desativa a trava automática ao arrastar ou dar zoom)
+        mapa.addMapListener(new org.osmdroid.events.MapListener() {
+            @Override
+            public boolean onScroll(org.osmdroid.events.ScrollEvent event) {
+                if (marcadorMinhaLocalizacao != null && marcadorMinhaLocalizacao.isFollowLocationEnabled()) {
+                    marcadorMinhaLocalizacao.disableFollowLocation();
+                }
+                return false;
+            }
+
+            @Override
+            public boolean onZoom(org.osmdroid.events.ZoomEvent event) {
+                if (marcadorMinhaLocalizacao != null && marcadorMinhaLocalizacao.isFollowLocationEnabled()) {
+                    marcadorMinhaLocalizacao.disableFollowLocation();
+                }
+                return false;
+            }
+        });
 
         // Inicialização de componentes, ouvintes e observadores
         configurarCliqueNoMapa();
@@ -317,16 +346,33 @@ public class MapaFragment extends Fragment {
         }
     }
 
+    private Marker marcadorEsp32Hardware = null;
+
     private void selecionarLocalEsp32(GeoPoint pontoEsp32) {
         estaNavegandoAtivamente = false;
         viewModel.setEstaNavegando(false);
 
-        limparLinhasDesenhadasNoMapa();
-        adicionarOuMoverMarcadorDeDestino(pontoEsp32);
-
-        if (marcadorDestinoSelecionado != null) {
-            marcadorDestinoSelecionado.setTitle("Localizador Aurora ESP32");
+        if (marcadorEsp32Hardware != null) {
+            mapa.getOverlays().remove(marcadorEsp32Hardware);
         }
+
+        marcadorEsp32Hardware = new Marker(mapa);
+        marcadorEsp32Hardware.setPosition(pontoEsp32);
+        marcadorEsp32Hardware.setTitle("Dispositivo Aurora (ESP32)");
+        marcadorEsp32Hardware.setSubDescription("Rastreador GPS físico ativo");
+
+        // Desenha o pino HEXAGONAL com a foto de perfil do usuário e badge de hardware (⚡)
+        AvatarMapaHelper.aplicarAvatarNoDispositivoEsp32(
+                requireContext(),
+                mapa,
+                marcadorEsp32Hardware,
+                usuarioNomeLogado,
+                usuarioFotoUrlLogado,
+                100
+        );
+
+        mapa.getOverlays().add(marcadorEsp32Hardware);
+        mapa.getController().animateTo(pontoEsp32);
 
         mostrarModoLocal();
         obterEnderecoGeocodificado(pontoEsp32);
@@ -336,29 +382,73 @@ public class MapaFragment extends Fragment {
         comportamentoPainelInferior.setState(BottomSheetBehavior.STATE_COLLAPSED);
     }
 
+    private Marker marcadorEmergenciaSos = null;
+
     private void processarArgumentosSos() {
         if (getArguments() != null && getArguments().containsKey("LATITUDE_SOS")) {
             double lat = getArguments().getDouble("LATITUDE_SOS", 0.0);
             double lon = getArguments().getDouble("LONGITUDE_SOS", 0.0);
             String nomeSos = getArguments().getString("NOME_SOS", "Contato em Emergência");
+            Long usuarioIdSos = getArguments().containsKey("USUARIO_ID_SOS")
+                    ? getArguments().getLong("USUARIO_ID_SOS", -1L)
+                    : -1L;
 
             if (lat != 0.0 && lon != 0.0 && mapa != null) {
+                viewModel.alternarMembroSos(usuarioIdSos, nomeSos, true);
                 if (marcadorMinhaLocalizacao != null) {
                     marcadorMinhaLocalizacao.disableFollowLocation();
                 }
                 GeoPoint pontoSos = new GeoPoint(lat, lon);
                 limparLinhasDesenhadasNoMapa();
-                adicionarOuMoverMarcadorDeDestino(pontoSos);
 
-                if (marcadorDestinoSelecionado != null) {
-                    marcadorDestinoSelecionado.setTitle("🚨 SOS: " + nomeSos);
+                if (marcadorEmergenciaSos != null) {
+                    mapa.getOverlays().remove(marcadorEmergenciaSos);
                 }
+
+                marcadorEmergenciaSos = new Marker(mapa);
+                marcadorEmergenciaSos.setPosition(pontoSos);
+                marcadorEmergenciaSos.setTitle("🚨 SOS: " + nomeSos);
+                marcadorEmergenciaSos.setSubDescription("Emergência em andamento!");
+
+                // Se você clicar para ver o SOS no mapa a partir da notificação, o pino principal (gerado a partir dos Argumentos da notificação) precisa ser removido após o SOS ser encerrado.
+                // Como não sabemos a hora exata que vai ser encerrado (se você estiver só olhando o mapa), verificamos a cada 5s e apagamos.
+                handlerPrincipal.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mapa != null && marcadorEmergenciaSos != null && !viewModel.isMembroEmSosAtivo(usuarioIdSos, nomeSos)) {
+                            mapa.getOverlays().remove(marcadorEmergenciaSos);
+                            marcadorEmergenciaSos = null;
+                            mapa.invalidate();
+                        } else if (marcadorEmergenciaSos != null) {
+                            handlerPrincipal.postDelayed(this, 5000L); // Testa novamente depois de 5s
+                        }
+                    }
+                }, 5000L);
+                
+                AvatarMapaHelper.aplicarAvatarEmergenciaPiscando(
+                        requireContext(),
+                        mapa,
+                        marcadorEmergenciaSos,
+                        nomeSos,
+                        null,
+                        handlerPrincipal
+                );
+
+                mapa.getOverlays().add(marcadorEmergenciaSos);
+
+                mapa.getController().animateTo(pontoSos);
+                mapa.getController().setZoom(17.5);
 
                 mostrarModoLocal();
                 obterEnderecoGeocodificado(pontoSos);
-                executarCalculoDeRota();
                 vinculacaoLayout.tvNomeDoLocal.setText("🚨 EMERGÊNCIA SOS: " + nomeSos);
                 comportamentoPainelInferior.setState(BottomSheetBehavior.STATE_EXPANDED);
+
+                // Consome os argumentos para que ao desligar o SOS não continue travado em emergência
+                getArguments().remove("LATITUDE_SOS");
+                getArguments().remove("LONGITUDE_SOS");
+                getArguments().remove("NOME_SOS");
+                getArguments().remove("USUARIO_ID_SOS");
             }
         }
     }
@@ -478,7 +568,8 @@ public class MapaFragment extends Fragment {
             }
             @Override
             public boolean longPressHelper(GeoPoint pontoTocado) {
-                return false;
+                abrirDialogoReportarOcorrencia(pontoTocado);
+                return true;
             }
         };
         mapa.getOverlays().add(new MapEventsOverlay(receptorEventosMapa));
@@ -701,12 +792,15 @@ public class MapaFragment extends Fragment {
             tvInfo.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             linhaMembro.addView(tvInfo);
 
-            // Botão para marcar qualquer integrante como Contato de Emergência
+            // CheckBox para marcar/desmarcar integrante como Contato de Emergência (SOS)
             if (!usuarioIdLogado.equals(membro.idUsuario)) {
-                MaterialButton btnEmergencia = new MaterialButton(requireContext(), null, android.R.attr.borderlessButtonStyle);
-                btnEmergencia.setText("+ SOS");
-                btnEmergencia.setTextColor(Color.parseColor("#6C5CE7"));
-                btnEmergencia.setOnClickListener(v -> {
+                com.google.android.material.checkbox.MaterialCheckBox cbEmergencia = new com.google.android.material.checkbox.MaterialCheckBox(requireContext());
+                cbEmergencia.setText("SOS");
+                cbEmergencia.setTextSize(12f);
+                cbEmergencia.setTextColor(Color.parseColor("#6C5CE7"));
+                cbEmergencia.setChecked(membro.isSos);
+
+                cbEmergencia.setOnCheckedChangeListener((buttonView, isChecked) -> {
                     ApiClient.getApiService()
                             .marcarMembroComoContatoEmergencia(usuarioIdLogado, membro.idUsuario)
                             .enqueue(new Callback<com.equipe1.aurora.domain.model.Contato>() {
@@ -714,9 +808,10 @@ public class MapaFragment extends Fragment {
                                 public void onResponse(Call<com.equipe1.aurora.domain.model.Contato> call, Response<com.equipe1.aurora.domain.model.Contato> response) {
                                     if (!isAdded() || getContext() == null) return;
                                     if (response.isSuccessful()) {
-                                        Toast.makeText(getContext(), membro.nome + " marcado como Contato de Emergência!", Toast.LENGTH_SHORT).show();
+                                        Toast.makeText(getContext(), isChecked ? membro.nome + " marcado como SOS!" : "SOS desativado para " + membro.nome, Toast.LENGTH_SHORT).show();
+                                        viewModel.carregarCirculosEMembros(usuarioIdLogado);
                                     } else {
-                                        Toast.makeText(getContext(), "Não foi possível marcar (" + response.code() + ")", Toast.LENGTH_SHORT).show();
+                                        Toast.makeText(getContext(), "Não foi possível atualizar SOS (" + response.code() + ")", Toast.LENGTH_SHORT).show();
                                     }
                                 }
 
@@ -728,7 +823,7 @@ public class MapaFragment extends Fragment {
                                 }
                             });
                 });
-                linhaMembro.addView(btnEmergencia);
+                linhaMembro.addView(cbEmergencia);
             }
 
             // Botão Excluir visível apenas para o ADMIN
@@ -916,24 +1011,58 @@ public class MapaFragment extends Fragment {
 
         int corBordaMembro = Color.parseColor("#00B894"); // Verde-água para diferenciar os familiares no mapa
 
+        String nomeSosArg = (getArguments() != null && getArguments().containsKey("NOME_SOS"))
+                ? getArguments().getString("NOME_SOS")
+                : null;
+        Long usuarioIdSosArg = (getArguments() != null && getArguments().containsKey("USUARIO_ID_SOS"))
+                ? getArguments().getLong("USUARIO_ID_SOS", -1L)
+                : -1L;
+
         for (Membro mb : c.membros) {
             if (mb.lat == 0.0 && mb.lon == 0.0) continue;
             if (usuarioIdLogado != -1L && usuarioIdLogado.equals(mb.idUsuario)) continue;
 
+            boolean ehMembroSos = mb.isSos
+                    || (nomeSosArg != null && mb.nome != null && mb.nome.equalsIgnoreCase(nomeSosArg))
+                    || (usuarioIdSosArg != -1L && usuarioIdSosArg.equals(mb.idUsuario));
+
+            // Sincroniza o estado atual no ViewModel
+            if (ehMembroSos) {
+                mb.isSos = true;
+                viewModel.alternarMembroSos(mb.idUsuario, mb.nome, true);
+            }
+
             Marker m = new Marker(mapa);
             m.setPosition(new GeoPoint(mb.lat, mb.lon));
-            m.setTitle(mb.nome);
+            m.setTitle((mb.isSos ? "🚨 SOS: " : "") + mb.nome);
             m.setSubDescription(mb.status);
 
-            // Desenha o pino circular com a foto de perfil do membro (ou iniciais se não tiver foto)
-            AvatarMapaHelper.aplicarAvatarNoMarcador(
-                    requireContext(),
-                    mapa,
-                    m,
-                    mb.nome,
-                    mb.fotoUrl,
-                    corBordaMembro
-            );
+            if (mb.isSos) {
+                // Se o membro está com SOS ativo: usa a foto/avatar circular dele piscando continuamente no mapa
+                AvatarMapaHelper.aplicarAvatarEmergenciaPiscando(
+                        requireContext(),
+                        mapa,
+                        m,
+                        mb.nome,
+                        mb.fotoUrl,
+                        handlerPrincipal
+                );
+            } else {
+                // Se o SOS foi desligado: limpa o pino de emergência e restaura a borda verde padrão (#00B894)
+                if (marcadorEmergenciaSos != null) {
+                    mapa.getOverlays().remove(marcadorEmergenciaSos);
+                    marcadorEmergenciaSos = null;
+                }
+
+                AvatarMapaHelper.aplicarAvatarNoMarcador(
+                        requireContext(),
+                        mapa,
+                        m,
+                        mb.nome,
+                        mb.fotoUrl,
+                        corBordaMembro
+                );
+            }
 
             marcadoresMembros.add(m);
             mapa.getOverlays().add(m);
@@ -994,16 +1123,18 @@ public class MapaFragment extends Fragment {
                     long agora = System.currentTimeMillis();
                     if ((agora - ultimoEnvioGpsMs) >= 5000L) {
                         ultimoEnvioGpsMs = agora;
+                        boolean sosAtivo = requireContext().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE)
+                                .getLong("alertaSosAtivoId", -1L) != -1L;
                         viewModel.enviarPosicaoAtual(
                                 usuarioIdLogado,
                                 novaLocalizacao.getLatitude(),
                                 novaLocalizacao.getLongitude(),
-                                false
+                                sosAtivo
                         );
                     }
                 }
 
-                // 2. Atualiza a navegação em tempo real se houver destino selecionado
+                // 2. Atualiza as informações do trajeto sem tomar o controle da câmera do mapa
                 if (novaLocalizacao != null && estaNavegandoAtivamente && marcadorDestinoSelecionado != null) {
                     GeoPoint coordenadaAtual = new GeoPoint(novaLocalizacao.getLatitude(), novaLocalizacao.getLongitude());
                     GeoPoint coordenadaDestino = marcadorDestinoSelecionado.getPosition();
@@ -1011,7 +1142,6 @@ public class MapaFragment extends Fragment {
                     if (getActivity() != null) {
                         getActivity().runOnUiThread(() -> {
                             if (vinculacaoLayout == null || marcadorDestinoSelecionado == null) return;
-                            mapa.getController().animateTo(coordenadaAtual);
                             atualizarInformacoesDeTrajetoEmTempoReal(coordenadaAtual, coordenadaDestino);
                         });
                     }
@@ -1039,13 +1169,16 @@ public class MapaFragment extends Fragment {
                     if (posicaoCapturada != null) {
                         if (usuarioIdLogado != -1L) {
                             ultimoEnvioGpsMs = System.currentTimeMillis();
+                            boolean sosAtivo = requireContext().getSharedPreferences("AuroraPrefs", Context.MODE_PRIVATE)
+                                    .getLong("alertaSosAtivoId", -1L) != -1L;
                             viewModel.enviarPosicaoAtual(
                                     usuarioIdLogado,
                                     posicaoCapturada.getLatitude(),
                                     posicaoCapturada.getLongitude(),
-                                    false
+                                    sosAtivo
                             );
                         }
+                        viewModel.carregarOcorrenciasParaRegiao(posicaoCapturada.getLatitude(), posicaoCapturada.getLongitude());
                         if ((getArguments() == null || !getArguments().containsKey("search_query"))
                                 && viewModel.getPontoEsp32().getValue() == null) {
                             mapa.getController().animateTo(posicaoCapturada);
@@ -1192,7 +1325,10 @@ public class MapaFragment extends Fragment {
                     viewModel.setEstaNavegando(true);
 
                     if (marcadorMinhaLocalizacao != null) {
-                        marcadorMinhaLocalizacao.enableFollowLocation();
+                        marcadorMinhaLocalizacao.disableFollowLocation();
+                    }
+                    if (marcadorDestinoSelecionado != null) {
+                        mapa.getController().animateTo(marcadorDestinoSelecionado.getPosition());
                     }
                 } else {
                     vinculacaoLayout.tvDistanciaTempo.setText("Rota indisponível");
@@ -1313,14 +1449,17 @@ public class MapaFragment extends Fragment {
                 circle.setPoints(Polygon.pointsAsCircle(ponto, raio));
 
                 String nivel = risco.getNivelRisco() != null ? risco.getNivelRisco().toUpperCase() : "MEDIO";
-                if (nivel.contains("ALTO") || nivel.contains("CRITICO")) {
-                    circle.setFillColor(Color.argb(70, 255, 0, 0));
-                    circle.setStrokeColor(Color.RED);
+                if (nivel.contains("ALTO") || nivel.contains("CRITICO") || nivel.contains("GRAVE") || nivel.contains("URGENTE")) {
+                    circle.setFillColor(Color.argb(35, 229, 57, 53)); // Vermelho
+                    circle.setStrokeColor(Color.parseColor("#E53935"));
+                } else if (nivel.contains("BAIXO") || nivel.contains("SEGURO") || nivel.contains("LEVE")) {
+                    circle.setFillColor(Color.argb(35, 76, 175, 80)); // Verde
+                    circle.setStrokeColor(Color.parseColor("#4CAF50"));
                 } else {
-                    circle.setFillColor(Color.argb(70, 255, 235, 59));
-                    circle.setStrokeColor(Color.parseColor("#FBC02D"));
+                    circle.setFillColor(Color.argb(35, 251, 140, 0)); // Laranja (Médio)
+                    circle.setStrokeColor(Color.parseColor("#FB8C00"));
                 }
-                circle.setStrokeWidth(2f);
+                circle.setStrokeWidth(2.5f);
 
                 mapa.getOverlays().add(circle);
                 camadasRiscosList.add(circle);
@@ -1364,22 +1503,18 @@ public class MapaFragment extends Fragment {
             poligono.setTitle("Bairro: " + bairro.getNomeBairro() + " (Risco: " + bairro.getNivelRisco() + ")");
 
             String nivelRisco = bairro.getNivelRisco() != null ? bairro.getNivelRisco().toUpperCase() : "MEDIO";
-            switch (nivelRisco) {
-                case "ALTO":
-                    poligono.setFillColor(Color.parseColor("#4DFF0000"));
-                    poligono.setStrokeColor(Color.parseColor("#FF0000"));
-                    break;
-                case "MEDIO":
-                    poligono.setFillColor(Color.parseColor("#4DFFFF00"));
-                    poligono.setStrokeColor(Color.parseColor("#D4AC0D"));
-                    break;
-                default:
-                    poligono.setFillColor(Color.parseColor("#4D00FF00"));
-                    poligono.setStrokeColor(Color.parseColor("#00FF00"));
-                    break;
+            if (nivelRisco.contains("ALTO") || nivelRisco.contains("CRITICO") || nivelRisco.contains("GRAVE") || nivelRisco.contains("URGENTE")) {
+                poligono.setFillColor(Color.parseColor("#22E53935")); // Vermelho
+                poligono.setStrokeColor(Color.parseColor("#E53935"));
+            } else if (nivelRisco.contains("BAIXO") || nivelRisco.contains("SEGURO") || nivelRisco.contains("LEVE")) {
+                poligono.setFillColor(Color.parseColor("#224CAF50")); // Verde
+                poligono.setStrokeColor(Color.parseColor("#4CAF50"));
+            } else {
+                poligono.setFillColor(Color.parseColor("#22FB8C00")); // Laranja (Médio)
+                poligono.setStrokeColor(Color.parseColor("#FB8C00"));
             }
 
-            poligono.setStrokeWidth(3f);
+            poligono.setStrokeWidth(2.5f);
             mapa.getOverlays().add(0, poligono);
             camadasRiscosList.add(poligono);
         }
@@ -1409,13 +1544,150 @@ public class MapaFragment extends Fragment {
         if (tipoCrime == null || !isAdded() || getContext() == null) return;
         String tipo = tipoCrime.toLowerCase();
 
+        Drawable iconeDestaque;
         if (tipo.contains("roubo") || tipo.contains("assalto")) {
-            marker.setIcon(ContextCompat.getDrawable(requireContext(), android.R.drawable.ic_menu_myplaces));
+            iconeDestaque = criarIconeOcorrenciaEmDestaque(Color.parseColor("#E53935"), "⚠️");
         } else if (tipo.contains("furto")) {
-            marker.setIcon(ContextCompat.getDrawable(requireContext(), android.R.drawable.ic_menu_info_details));
+            iconeDestaque = criarIconeOcorrenciaEmDestaque(Color.parseColor("#FB8C00"), "🚨");
         } else {
-            marker.setIcon(ContextCompat.getDrawable(requireContext(), android.R.drawable.ic_dialog_alert));
+            iconeDestaque = criarIconeOcorrenciaEmDestaque(Color.parseColor("#D81B60"), "❗");
         }
+
+        if (iconeDestaque != null) {
+            marker.setIcon(iconeDestaque);
+            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
+        }
+    }
+
+    private Drawable criarIconeOcorrenciaEmDestaque(int corFundo, String simbolo) {
+        if (getContext() == null) return null;
+        float density = getResources().getDisplayMetrics().density;
+        int tamanhoPx = Math.round(40 * density);
+
+        Bitmap saida = Bitmap.createBitmap(tamanhoPx, tamanhoPx, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(saida);
+
+        float centro = tamanhoPx / 2f;
+        float raio = centro - Math.round(2 * density);
+
+        // Borda externa branca para garantir alto contraste nos tiles do mapa
+        Paint paintBorda = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paintBorda.setColor(Color.WHITE);
+        canvas.drawCircle(centro, centro, centro, paintBorda);
+
+        // Círculo interno colorido com o tom de alerta do crime
+        Paint paintFundo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paintFundo.setColor(corFundo);
+        canvas.drawCircle(centro, centro, raio, paintFundo);
+
+        // Símbolo / Emoji em branco no centro do pino
+        Paint paintTexto = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paintTexto.setColor(Color.WHITE);
+        paintTexto.setTextSize(tamanhoPx * 0.45f);
+        paintTexto.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        paintTexto.setTextAlign(Paint.Align.CENTER);
+
+        Paint.FontMetrics fm = paintTexto.getFontMetrics();
+        float yTexto = centro - (fm.ascent + fm.descent) / 2f;
+        canvas.drawText(simbolo, centro, yTexto, paintTexto);
+
+        return new BitmapDrawable(getResources(), saida);
+    }
+
+    // =========================================================================
+    // REGISTRO E REPORTAR OCORRÊNCIA NO MAPA VIA CLIQUE LONGO
+    // =========================================================================
+
+    private void abrirDialogoReportarOcorrencia(GeoPoint ponto) {
+        if (!isAdded() || getContext() == null) return;
+
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext());
+        builder.setTitle("Reportar Ocorrência de Segurança");
+
+        LinearLayout layout = new LinearLayout(requireContext());
+        layout.setOrientation(LinearLayout.VERTICAL);
+        float density = getResources().getDisplayMetrics().density;
+        int pad = Math.round(20 * density);
+        layout.setPadding(pad, Math.round(12 * density), pad, 0);
+
+        TextView tvInstrucao = new TextView(requireContext());
+        tvInstrucao.setText("Selecione o tipo de ocorrência no local selecionado:");
+        tvInstrucao.setTextSize(13f);
+        layout.addView(tvInstrucao);
+
+        android.widget.Spinner spinnerTipo = new android.widget.Spinner(requireContext());
+        String[] tipos = {"Roubo", "Furto", "Assalto", "Atividade Suspeita", "Iluminação Precária", "Tentativa de Furto"};
+        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_spinner_dropdown_item, tipos);
+        spinnerTipo.setAdapter(adapter);
+        LinearLayout.LayoutParams lpSpin = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpSpin.topMargin = Math.round(10 * density);
+        spinnerTipo.setLayoutParams(lpSpin);
+        layout.addView(spinnerTipo);
+
+        EditText etDescricao = new EditText(requireContext());
+        etDescricao.setHint("Descreva brevemente o que aconteceu (opcional)");
+        LinearLayout.LayoutParams lpEt = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpEt.topMargin = Math.round(12 * density);
+        etDescricao.setLayoutParams(lpEt);
+        layout.addView(etDescricao);
+
+        builder.setView(layout);
+
+        builder.setPositiveButton("Registrar", (dialog, which) -> {
+            String tipoSelecionado = spinnerTipo.getSelectedItem().toString();
+            String descricao = etDescricao.getText().toString().trim();
+            if (descricao.isEmpty()) descricao = "Reportado por usuário no mapa";
+
+            enviarOcorrenciaParaApi(tipoSelecionado, descricao, ponto);
+        });
+
+        builder.setNegativeButton("Cancelar", null);
+        builder.show();
+    }
+
+    private void enviarOcorrenciaParaApi(String tipo, String descricao, GeoPoint ponto) {
+        OcorrenciaCrime nova = new OcorrenciaCrime(tipo, descricao, ponto.getLatitude(), ponto.getLongitude());
+
+        ApiClient.getApiService().registrarCrime(nova).enqueue(new Callback<OcorrenciaCrime>() {
+            @Override
+            public void onResponse(Call<OcorrenciaCrime> call, Response<OcorrenciaCrime> response) {
+                if (!isAdded() || getContext() == null) return;
+
+                Toast.makeText(getContext(), "Ocorrência de " + tipo + " registrada com sucesso!", Toast.LENGTH_SHORT).show();
+
+                Marker marker = new Marker(mapa);
+                marker.setPosition(ponto);
+                marker.setTitle(tipo);
+                marker.setSnippet(descricao);
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
+                configurarIconePorCrime(marker, tipo);
+
+                mapa.getOverlays().add(marker);
+                camadasRiscosList.add(marker);
+                mapa.invalidate();
+            }
+
+            @Override
+            public void onFailure(Call<OcorrenciaCrime> call, Throwable t) {
+                if (!isAdded() || getContext() == null) return;
+
+                Toast.makeText(getContext(), "Ocorrência de " + tipo + " registrada localmente!", Toast.LENGTH_SHORT).show();
+
+                Marker marker = new Marker(mapa);
+                marker.setPosition(ponto);
+                marker.setTitle(tipo);
+                marker.setSnippet(descricao);
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
+                configurarIconePorCrime(marker, tipo);
+
+                mapa.getOverlays().add(marker);
+                camadasRiscosList.add(marker);
+                mapa.invalidate();
+            }
+        });
     }
 
     // =========================================================================

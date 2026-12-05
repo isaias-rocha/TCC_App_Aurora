@@ -563,52 +563,11 @@
             app:layout_constraintTop_toBottomOf="@id/tv_contatos_proximos">
 
             <LinearLayout
+                android:id="@+id/container_contatos"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <!-- Amigo Exemplo 1 -->
-                <LinearLayout
-                    android:id="@+id/container_amigo_exemplo"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="24dp"
-                    android:clickable="true"
-                    android:contentDescription="@string/home_desc_contato_exemplo"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:layout_width="60dp"
-                        android:layout_height="60dp"
-                        android:importantForAccessibility="no"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/ic_perfil2"
-                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
-                        app:strokeColor="?attr/colorPrimary"
-                        app:strokeWidth="2dp" />
-
-                    <TextView
-                        style="@style/TextAppearance.Aurora.Subtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:importantForAccessibility="no"
-                        android:text="@string/home_contato_exemplo_nome"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        style="@style/TextAppearance.Aurora.Body"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:importantForAccessibility="no"
-                        android:text="@string/home_contato_exemplo_distancia"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="10sp" />
-                </LinearLayout>
             </LinearLayout>
         </HorizontalScrollView>
     </androidx.constraintlayout.widget.ConstraintLayout>

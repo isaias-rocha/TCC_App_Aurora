@@ -21,6 +21,14 @@ import androidx.navigation.NavController;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.view.View;
+import android.widget.TextView;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.google.android.material.imageview.ShapeableImageView;
 import com.equipe1.aurora.R;
 import com.equipe1.aurora.databinding.ActivityMainBinding;
 import com.equipe1.aurora.domain.model.AlertaSos;
@@ -32,6 +40,7 @@ import com.equipe1.aurora.ui.solicitacao.SolicitacaoAmizadeActivity;
 import com.equipe1.aurora.ui.config.ConfigActivity;
 import com.equipe1.aurora.ui.acessibilidade.AcessibilidadeActivity;
 import com.equipe1.aurora.ui.auth.LoginActivity;
+import com.equipe1.aurora.ui.perfil.InfoPessoaisActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.HashSet;
@@ -52,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
     private final Set<Long> alertasSosJaNotificados = new HashSet<>();
     private boolean dialogoSosAberto = false;
     private NavController navControllerPrincipal;
+    private Ringtone ringtoneAlertaSos;
 
     private final Runnable monitorSosRunnable = new Runnable() {
         @Override
@@ -132,16 +142,12 @@ public class MainActivity extends AppCompatActivity {
             });
 
             // 3. Menu Lateral (Drawer Navigation)
+            configurarCabecalhoMenuLateral();
+
             binding.navigationView.setNavigationItemSelectedListener(item -> {
                 int itemId = item.getItemId();
 
-                if (itemId == R.id.drawer_perfil) {
-                    try {
-                        controladorNavegacao.navigate(R.id.nav_perfil);
-                    } catch (Exception e) {
-                        controladorNavegacao.navigate(R.id.drawer_perfil);
-                    }
-                } else if (itemId == R.id.drawer_dispositivo) {
+                if (itemId == R.id.drawer_dispositivo) {
                     try {
                         controladorNavegacao.navigate(R.id.drawer_dispositivo);
                     } catch (Exception e) {
@@ -189,8 +195,9 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
 
-            // 5. Verificação de redirecionamentos diretos ao mapa
+            // 5. Verificação de redirecionamentos diretos ao mapa e SOS
             verificarIntentRedirecionamentoMapa(getIntent(), controladorNavegacao);
+            verificarIntentSos(getIntent(), controladorNavegacao);
         }
 
         // Tratamento prioritário do botão Voltar para fechar o Drawer se estiver aberto
@@ -217,9 +224,16 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    // Executa a saída limpando as rotas da pilha
+    // Executa a saída limpando as rotas da pilha e desativando o login automático temporariamente
     private void realizarLogout() {
+        SharedPreferences prefs = getSharedPreferences("AuroraPrefs", MODE_PRIVATE);
+        prefs.edit().clear().apply();
+
+        SharedPreferences creds = getSharedPreferences("login_credenciais", MODE_PRIVATE);
+        creds.edit().putBoolean("lembrar", false).apply();
+
         Intent intent = new Intent(this, LoginActivity.class);
+        intent.putExtra("IS_LOGOUT", true);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
@@ -233,7 +247,27 @@ public class MainActivity extends AppCompatActivity {
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment);
         if (navHostFragment != null) {
-            verificarIntentRedirecionamentoMapa(intent, navHostFragment.getNavController());
+            NavController navController = navHostFragment.getNavController();
+            verificarIntentRedirecionamentoMapa(intent, navController);
+            verificarIntentSos(intent, navController);
+        }
+    }
+
+    private void verificarIntentSos(Intent intent, NavController controladorNavegacao) {
+        if (intent != null && intent.getBooleanExtra("veio_do_sos", false)) {
+            // Remove o extra para não reabrir a tela de SOS caso a tela gire
+            intent.removeExtra("veio_do_sos");
+
+            if (controladorNavegacao.getCurrentDestination() == null ||
+                    controladorNavegacao.getCurrentDestination().getId() != R.id.nav_sos) {
+
+                NavOptions opcoesNavegacao = new NavOptions.Builder()
+                        .setLaunchSingleTop(true)
+                        .setPopUpTo(R.id.nav_home, false)
+                        .build();
+
+                controladorNavegacao.navigate(R.id.nav_sos, null, opcoesNavegacao);
+            }
         }
     }
 
@@ -281,9 +315,49 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
+    private void configurarCabecalhoMenuLateral() {
+        if (binding == null || binding.navigationView == null) return;
+
+        View headerView = binding.navigationView.getHeaderView(0);
+        if (headerView == null) return;
+
+        ShapeableImageView imgFoto = headerView.findViewById(R.id.img_header_foto);
+        TextView tvNome = headerView.findViewById(R.id.tv_header_nome);
+
+        SharedPreferences prefs = getSharedPreferences("AuroraPrefs", MODE_PRIVATE);
+        String nome = prefs.getString("usuarioNome_logado", "Usuário Aurora");
+        String fotoUrl = prefs.getString("usuarioFotoUrl_logado", "");
+
+        if (tvNome != null) {
+            tvNome.setText(nome.isEmpty() ? "Usuário Aurora" : nome);
+        }
+
+        if (imgFoto != null) {
+            if (fotoUrl != null && !fotoUrl.trim().isEmpty()) {
+                Glide.with(this)
+                        .load(fotoUrl)
+                        .diskCacheStrategy(DiskCacheStrategy.NONE)
+                        .skipMemoryCache(true)
+                        .circleCrop()
+                        .placeholder(R.drawable.ic_perfil)
+                        .error(R.drawable.ic_perfil)
+                        .into(imgFoto);
+            } else {
+                imgFoto.setImageResource(R.drawable.ic_perfil);
+            }
+        }
+
+        // Ao clicar no cabeçalho (foto, nome ou subtítulo), abre a tela de perfil (InfoPessoaisActivity)
+        headerView.setOnClickListener(v -> {
+            binding.drawerLayout.closeDrawer(GravityCompat.START);
+            startActivity(new Intent(MainActivity.this, InfoPessoaisActivity.class));
+        });
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        configurarCabecalhoMenuLateral();
         handlerSos.removeCallbacks(monitorSosRunnable);
         handlerSos.post(monitorSosRunnable);
     }
@@ -321,6 +395,41 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void tocarSomEmergenciaSos() {
+        try {
+            interromperSomEmergenciaSos();
+
+            Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            if (alarmUri == null) {
+                alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            }
+            if (alarmUri == null) {
+                alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            }
+
+            ringtoneAlertaSos = RingtoneManager.getRingtone(getApplicationContext(), alarmUri);
+            if (ringtoneAlertaSos != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    ringtoneAlertaSos.setLooping(true);
+                }
+                ringtoneAlertaSos.play();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void interromperSomEmergenciaSos() {
+        if (ringtoneAlertaSos != null) {
+            try {
+                if (ringtoneAlertaSos.isPlaying()) {
+                    ringtoneAlertaSos.stop();
+                }
+            } catch (Exception ignored) {}
+            ringtoneAlertaSos = null;
+        }
+    }
+
     private void exibirDialogAlertaSos(AlertaSos alerta) {
         if (isFinishing()) return;
         dialogoSosAberto = true;
@@ -330,27 +439,38 @@ public class MainActivity extends AppCompatActivity {
                 : "Um contato de emergência";
         String origem = alerta.getOrigem() != null ? alerta.getOrigem() : "APP";
 
+        // Toca o som de alarme padrão do Android até a pessoa escolher uma das opções
+        tocarSomEmergenciaSos();
+
         new MaterialAlertDialogBuilder(this)
                 .setTitle("🚨 ALERTA DE EMERGÊNCIA SOS!")
                 .setMessage(nomePessoa + " acionou o botão SOS (via " + origem + ") e precisa de ajuda!\n\nDeseja abrir o mapa para ver a localização exata?")
                 .setCancelable(false)
                 .setPositiveButton("Abrir no Mapa", (dialog, which) -> {
+                    interromperSomEmergenciaSos();
                     dialogoSosAberto = false;
                     if (navControllerPrincipal != null && alerta.getLatitude() != null && alerta.getLongitude() != null) {
                         Bundle args = new Bundle();
                         args.putDouble("LATITUDE_SOS", alerta.getLatitude());
                         args.putDouble("LONGITUDE_SOS", alerta.getLongitude());
                         args.putString("NOME_SOS", nomePessoa);
+                        if (alerta.getUsuario() != null && alerta.getUsuario().getId() != null) {
+                            args.putLong("USUARIO_ID_SOS", alerta.getUsuario().getId());
+                        }
                         navControllerPrincipal.navigate(R.id.nav_mapa, args);
                     }
                 })
-                .setNegativeButton("Fechar", (dialog, which) -> dialogoSosAberto = false)
+                .setNegativeButton("Fechar", (dialog, which) -> {
+                    interromperSomEmergenciaSos();
+                    dialogoSosAberto = false;
+                })
                 .show();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        interromperSomEmergenciaSos();
         binding = null;
     }
 }
