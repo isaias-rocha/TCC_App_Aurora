@@ -246,7 +246,7 @@ A versão Android nativa representa a implementação original do Aurora Mobile,
 - Isaias Rocha de Jesus
 - Luís Fernando Almeida de Oliveira
 - Matheus Trindade do Nascimento
-- Gilson Reis Soares
+- Gilson Reis Vidal
 
 ## Status do projeto
 
